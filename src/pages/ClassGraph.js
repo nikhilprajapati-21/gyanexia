@@ -32,7 +32,7 @@ const ClassGraph = () => {
     datasets: [
       {
         label: "Students",
-        data: [28, 26, 29, 32, 11, 24, 6, 6],
+        data: [32, 26, 29, 34, 16, 29, 8, 9],
         backgroundColor: [
           "#FF6384",
           "#36A2EB",

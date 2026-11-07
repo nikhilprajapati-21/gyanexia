@@ -39,7 +39,7 @@ const Home = () => {
       }, speed);
     };
 
-    animate(setStudents, 160, 15);
+    animate(setStudents, 180, 15);
     animate(setEvents, 5, 50);
     animate(setCompetitions, 2, 80);
   }, []);
