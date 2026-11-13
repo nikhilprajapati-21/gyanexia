@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { authApi } from "../services/api";
@@ -6,7 +7,6 @@ import "./Navbar.css";
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [student, setStudent] = useState(null);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
 
   const navigate = useNavigate();
@@ -15,7 +15,7 @@ const Navbar = () => {
   const dashboardRef = useRef(null);
 
   // ==========================================
-  // CHECK LOGIN STATUS
+  // CHECK LOGIN STATUS IN BACKGROUND
   // ==========================================
 
   useEffect(() => {
@@ -31,10 +31,6 @@ const Navbar = () => {
       } catch (error) {
         if (isActive) {
           setStudent(null);
-        }
-      } finally {
-        if (isActive) {
-          setIsCheckingAuth(false);
         }
       }
     };
@@ -60,16 +56,10 @@ const Navbar = () => {
       }
     };
 
-    document.addEventListener(
-      "mousedown",
-      handleClickOutside
-    );
+    document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
@@ -118,7 +108,6 @@ const Navbar = () => {
 
   return (
     <header className="navbar">
-
       <div className="navbar-content">
 
         {/* ======================================
@@ -141,61 +130,38 @@ const Navbar = () => {
           </span>
         </Link>
 
-
         {/* ======================================
             CENTER NAVIGATION
         ====================================== */}
 
         <nav className="desktop-nav">
 
-          <Link
-            to="/"
-            className="nav-link"
-          >
+          <Link to="/" className="nav-link">
             Home
           </Link>
 
-          <Link
-            to="/about"
-            className="nav-link"
-          >
+          <Link to="/about" className="nav-link">
             About
           </Link>
 
-          <Link
-            to="/competitions"
-            className="nav-link"
-          >
+          <Link to="/competitions" className="nav-link">
             Competitions
-
-            <span className="new-badge">
-              NEW
-            </span>
+            <span className="new-badge">NEW</span>
           </Link>
 
-          <Link
-            to="/previous-results"
-            className="nav-link"
-          >
+          <Link to="/previous-results" className="nav-link">
             Results
           </Link>
 
-          <Link
-            to="/sponsors"
-            className="nav-link"
-          >
+          <Link to="/sponsors" className="nav-link">
             Sponsors
           </Link>
 
-          <Link
-            to="/contact"
-            className="nav-link"
-          >
+          <Link to="/contact" className="nav-link">
             Contact
           </Link>
 
         </nav>
-
 
         {/* ======================================
             RIGHT SIDE ACTIONS
@@ -203,202 +169,151 @@ const Navbar = () => {
 
         <div className="navbar-actions">
 
-          {!isCheckingAuth && (
+          {/* =================================
+              STUDENT DASHBOARD
+          ================================= */}
 
-            <>
+          {isStudent && (
+            <div
+              className="dashboard-dropdown"
+              ref={dashboardRef}
+            >
+              <button
+                type="button"
+                className="dashboard-nav-btn"
+                onClick={() =>
+                  setIsDashboardOpen((previous) => !previous)
+                }
+              >
+                Dashboard
 
-              {/* =================================
-                  STUDENT DASHBOARD
-              ================================= */}
-
-              {isStudent && (
-
-                <div
-                  className="dashboard-dropdown"
-                  ref={dashboardRef}
+                <span
+                  className={`dashboard-arrow ${
+                    isDashboardOpen ? "open" : ""
+                  }`}
                 >
+                  ▼
+                </span>
+              </button>
+
+              {isDashboardOpen && (
+                <div className="dashboard-menu">
+
+                  <Link
+                    to="/student/dashboard"
+                    onClick={() => setIsDashboardOpen(false)}
+                  >
+                    <span>👤</span>
+                    My Profile
+                  </Link>
+
+                  <Link
+                    to="/student/dashboard"
+                    onClick={() => setIsDashboardOpen(false)}
+                  >
+                    <span>🏆</span>
+                    My Competitions
+                  </Link>
+
+                  <Link
+                    to="/student/dashboard"
+                    onClick={() => setIsDashboardOpen(false)}
+                  >
+                    <span>📊</span>
+                    My Results
+                  </Link>
+
+                  <Link
+                    to="/student/dashboard"
+                    onClick={() => setIsDashboardOpen(false)}
+                  >
+                    <span>📜</span>
+                    Certificates
+                  </Link>
+
+                  <div className="dashboard-menu-divider" />
 
                   <button
                     type="button"
-                    className="dashboard-nav-btn"
-                    onClick={() =>
-                      setIsDashboardOpen(
-                        (previous) => !previous
-                      )
-                    }
+                    className="dropdown-logout"
+                    onClick={handleLogout}
                   >
-                    Dashboard
-
-                    <span
-                      className={`dashboard-arrow ${
-                        isDashboardOpen
-                          ? "open"
-                          : ""
-                      }`}
-                    >
-                      ▼
-                    </span>
+                    <span>↪</span>
+                    Logout
                   </button>
 
-
-                  {isDashboardOpen && (
-
-                    <div className="dashboard-menu">
-
-                      <Link
-                        to="/student/dashboard"
-                        onClick={() =>
-                          setIsDashboardOpen(false)
-                        }
-                      >
-                        <span>👤</span>
-                        My Profile
-                      </Link>
-
-
-                      <Link
-                        to="/student/dashboard"
-                        onClick={() =>
-                          setIsDashboardOpen(false)
-                        }
-                      >
-                        <span>🏆</span>
-                        My Competitions
-                      </Link>
-
-
-                      <Link
-                        to="/student/dashboard"
-                        onClick={() =>
-                          setIsDashboardOpen(false)
-                        }
-                      >
-                        <span>📊</span>
-                        My Results
-                      </Link>
-
-
-                      <Link
-                        to="/student/dashboard"
-                        onClick={() =>
-                          setIsDashboardOpen(false)
-                        }
-                      >
-                        <span>📜</span>
-                        Certificates
-                      </Link>
-
-
-                      <div className="dashboard-menu-divider" />
-
-
-                      <button
-                        type="button"
-                        className="dropdown-logout"
-                        onClick={handleLogout}
-                      >
-                        <span>↪</span>
-                        Logout
-                      </button>
-
-                    </div>
-
-                  )}
-
                 </div>
-
               )}
-
-
-              {/* =================================
-                  ADMIN / SUPER ADMIN DASHBOARD
-              ================================= */}
-
-              {isAdmin && (
-
-                <div
-                  className="dashboard-dropdown"
-                  ref={dashboardRef}
-                >
-
-                  <button
-                    type="button"
-                    className="dashboard-nav-btn"
-                    onClick={() =>
-                      setIsDashboardOpen(
-                        (previous) => !previous
-                      )
-                    }
-                  >
-                    Admin Dashboard
-
-                    <span
-                      className={`dashboard-arrow ${
-                        isDashboardOpen
-                          ? "open"
-                          : ""
-                      }`}
-                    >
-                      ▼
-                    </span>
-                  </button>
-
-
-                  {isDashboardOpen && (
-
-                    <div className="dashboard-menu">
-
-                      <Link
-                        to="/admin/dashboard"
-                        onClick={() =>
-                          setIsDashboardOpen(false)
-                        }
-                      >
-                        <span>🛠️</span>
-                        Admin Dashboard
-                      </Link>
-
-
-                      <div className="dashboard-menu-divider" />
-
-
-                      <button
-                        type="button"
-                        className="dropdown-logout"
-                        onClick={handleLogout}
-                      >
-                        <span>↪</span>
-                        Logout
-                      </button>
-
-                    </div>
-
-                  )}
-
-                </div>
-
-              )}
-
-
-              {/* =================================
-                  LOGGED OUT
-              ================================= */}
-
-              {!student && (
-
-                <Link
-                  to="/login"
-                  className="login-btn"
-                >
-                  Login
-                </Link>
-
-              )}
-
-            </>
-
+            </div>
           )}
 
+          {/* =================================
+              ADMIN / SUPER ADMIN DASHBOARD
+          ================================= */}
+
+          {isAdmin && (
+            <div
+              className="dashboard-dropdown"
+              ref={dashboardRef}
+            >
+              <button
+                type="button"
+                className="dashboard-nav-btn"
+                onClick={() =>
+                  setIsDashboardOpen((previous) => !previous)
+                }
+              >
+                Admin Dashboard
+
+                <span
+                  className={`dashboard-arrow ${
+                    isDashboardOpen ? "open" : ""
+                  }`}
+                >
+                  ▼
+                </span>
+              </button>
+
+              {isDashboardOpen && (
+                <div className="dashboard-menu">
+
+                  <Link
+                    to="/admin/dashboard"
+                    onClick={() => setIsDashboardOpen(false)}
+                  >
+                    <span>🛠️</span>
+                    Admin Dashboard
+                  </Link>
+
+                  <div className="dashboard-menu-divider" />
+
+                  <button
+                    type="button"
+                    className="dropdown-logout"
+                    onClick={handleLogout}
+                  >
+                    <span>↪</span>
+                    Logout
+                  </button>
+
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =================================
+              LOGGED OUT - LOGIN BUTTON
+              VISIBLE IMMEDIATELY
+          ================================= */}
+
+          {!student && (
+            <Link
+              to="/login"
+              className="login-btn"
+            >
+              Login
+            </Link>
+          )}
 
           {/* ======================================
               SUPPORT US
@@ -413,7 +328,6 @@ const Navbar = () => {
 
         </div>
 
-
         {/* ======================================
             MOBILE MENU BUTTON
         ====================================== */}
@@ -422,9 +336,7 @@ const Navbar = () => {
           type="button"
           className="mobile-menu-btn"
           onClick={() =>
-            setIsMenuOpen(
-              (previous) => !previous
-            )
+            setIsMenuOpen((previous) => !previous)
           }
           aria-label="Toggle navigation menu"
         >
@@ -432,7 +344,6 @@ const Navbar = () => {
         </button>
 
       </div>
-
 
       {/* ========================================
           MOBILE NAVIGATION
@@ -443,182 +354,123 @@ const Navbar = () => {
           isMenuOpen ? "open" : ""
         }`}
       >
-
         <nav className="mobile-nav-links">
 
-          <Link
-            to="/"
-            onClick={closeMenu}
-          >
+          <Link to="/" onClick={closeMenu}>
             Home
           </Link>
 
-
-          <Link
-            to="/about"
-            onClick={closeMenu}
-          >
+          <Link to="/about" onClick={closeMenu}>
             About
           </Link>
 
-
-          <Link
-            to="/competitions"
-            onClick={closeMenu}
-          >
+          <Link to="/competitions" onClick={closeMenu}>
             Competitions
-
-            <span className="new-badge">
-              NEW
-            </span>
+            <span className="new-badge">NEW</span>
           </Link>
 
-
-          <Link
-            to="/previous-results"
-            onClick={closeMenu}
-          >
+          <Link to="/previous-results" onClick={closeMenu}>
             Results
           </Link>
 
-
-          <Link
-            to="/sponsors"
-            onClick={closeMenu}
-          >
+          <Link to="/sponsors" onClick={closeMenu}>
             Sponsors
           </Link>
 
-
-          <Link
-            to="/contact"
-            onClick={closeMenu}
-          >
+          <Link to="/contact" onClick={closeMenu}>
             Contact
           </Link>
 
-
           {/* ==================================
-              MOBILE AUTHENTICATION
+              MOBILE STUDENT DASHBOARD
           ================================== */}
 
-          {!isCheckingAuth && (
-
+          {isStudent && (
             <>
+              <div className="mobile-dashboard-title">
+                Dashboard
+              </div>
 
-              {/* =================================
-                  STUDENT
-              ================================= */}
+              <Link
+                to="/student/dashboard"
+                onClick={closeMenu}
+                className="mobile-dashboard-link"
+              >
+                👤 My Profile
+              </Link>
 
-              {isStudent && (
+              <Link
+                to="/student/dashboard"
+                onClick={closeMenu}
+              >
+                🏆 My Competitions
+              </Link>
 
-                <>
+              <Link
+                to="/student/dashboard"
+                onClick={closeMenu}
+              >
+                📊 My Results
+              </Link>
 
-                  <div className="mobile-dashboard-title">
-                    Dashboard
-                  </div>
+              <Link
+                to="/student/dashboard"
+                onClick={closeMenu}
+              >
+                📜 Certificates
+              </Link>
 
-
-                  <Link
-                    to="/student/dashboard"
-                    onClick={closeMenu}
-                    className="mobile-dashboard-link"
-                  >
-                    👤 My Profile
-                  </Link>
-
-
-                  <Link
-                    to="/student/dashboard"
-                    onClick={closeMenu}
-                  >
-                    🏆 My Competitions
-                  </Link>
-
-
-                  <Link
-                    to="/student/dashboard"
-                    onClick={closeMenu}
-                  >
-                    📊 My Results
-                  </Link>
-
-
-                  <Link
-                    to="/student/dashboard"
-                    onClick={closeMenu}
-                  >
-                    📜 Certificates
-                  </Link>
-
-
-                  <button
-                    type="button"
-                    className="mobile-logout-btn"
-                    onClick={handleLogout}
-                  >
-                    ↪ Logout
-                  </button>
-
-                </>
-
-              )}
-
-
-              {/* =================================
-                  ADMIN / SUPER ADMIN
-              ================================= */}
-
-              {isAdmin && (
-
-                <>
-
-                  <div className="mobile-dashboard-title">
-                    Administration
-                  </div>
-
-
-                  <Link
-                    to="/admin/dashboard"
-                    onClick={closeMenu}
-                  >
-                    🛠️ Admin Dashboard
-                  </Link>
-
-
-                  <button
-                    type="button"
-                    className="mobile-logout-btn"
-                    onClick={handleLogout}
-                  >
-                    ↪ Logout
-                  </button>
-
-                </>
-
-              )}
-
-
-              {/* =================================
-                  LOGGED OUT
-              ================================= */}
-
-              {!student && (
-
-                <Link
-                  to="/login"
-                  onClick={closeMenu}
-                  className="mobile-auth-link"
-                >
-                  Login
-                </Link>
-
-              )}
-
+              <button
+                type="button"
+                className="mobile-logout-btn"
+                onClick={handleLogout}
+              >
+                ↪ Logout
+              </button>
             </>
-
           )}
 
+          {/* ==================================
+              MOBILE ADMIN DASHBOARD
+          ================================== */}
+
+          {isAdmin && (
+            <>
+              <div className="mobile-dashboard-title">
+                Administration
+              </div>
+
+              <Link
+                to="/admin/dashboard"
+                onClick={closeMenu}
+              >
+                🛠️ Admin Dashboard
+              </Link>
+
+              <button
+                type="button"
+                className="mobile-logout-btn"
+                onClick={handleLogout}
+              >
+                ↪ Logout
+              </button>
+            </>
+          )}
+
+          {/* ==================================
+              MOBILE LOGIN BUTTON
+              VISIBLE IMMEDIATELY
+          ================================== */}
+
+          {!student && (
+            <Link
+              to="/login"
+              onClick={closeMenu}
+              className="mobile-auth-link"
+            >
+              Login
+            </Link>
+          )}
 
           {/* ==================================
               MOBILE SUPPORT US
@@ -633,7 +485,6 @@ const Navbar = () => {
           </Link>
 
         </nav>
-
       </div>
 
     </header>
