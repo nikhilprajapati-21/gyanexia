@@ -60,6 +60,10 @@ const AdminDashboard = () => {
   const [registrationError, setRegistrationError] = useState("");
   const [showManualRegistrationForm, setShowManualRegistrationForm] = useState(false);
   const [manualRegistrationForm, setManualRegistrationForm] = useState(emptyManualRegistration);
+  const [admitSettings, setAdmitSettings] = useState({ competitionId: "", enabled: true, releaseAt: "2026-12-11T06:30" });
+  const [admitLoading, setAdmitLoading] = useState(false);
+  const [previewRegistrationId, setPreviewRegistrationId] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] =
@@ -386,6 +390,112 @@ const loadRegistrations = useCallback(async () => {
   const isSuperAdmin =
     currentUser?.role === "superadmin";
 
+  const loadAdmitSettings = async () => {
+    try {
+      setAdmitLoading(true);
+      const data = await apiRequest("/admit-cards/admin/settings");
+      const current = data.settings?.[0];
+
+      if (current) {
+        setAdmitSettings({
+          competitionId: current.competition?._id || current.competition,
+          enabled: current.enabled,
+          releaseAt: new Date(current.releaseAt).toISOString().slice(0, 16),
+        });
+      } else {
+        setAdmitSettings((previous) => ({
+          ...previous,
+          competitionId: previous.competitionId || competitions[0]?._id || "",
+        }));
+      }
+    } catch (requestError) {
+      setError(requestError.message || "Unable to load admit card settings.");
+    } finally {
+      setAdmitLoading(false);
+    }
+  };
+
+  const saveAdmitSettings = async (event) => {
+    event.preventDefault();
+    if (!admitSettings.competitionId) {
+      setError("Create a competition before configuring admit cards.");
+      return;
+    }
+
+    try {
+      clearMessages();
+      setAdmitLoading(true);
+      const data = await apiRequest("/admit-cards/admin/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          ...admitSettings,
+          releaseAt: new Date(admitSettings.releaseAt).toISOString(),
+        }),
+      });
+      setAdmitSettings({
+        competitionId: data.settings.competition?._id || data.settings.competition,
+        enabled: data.settings.enabled,
+        releaseAt: new Date(data.settings.releaseAt).toISOString().slice(0, 16),
+      });
+      setSuccess("Admit card settings saved successfully.");
+    } catch (requestError) {
+      setError(requestError.message || "Unable to save admit card settings.");
+    } finally {
+      setAdmitLoading(false);
+    }
+  };
+
+  const previewAdmitCard = async (event) => {
+    event.preventDefault();
+    if (!/^\d{7}$/.test(previewRegistrationId)) {
+      setError("Enter a valid seven-digit registration number.");
+      return;
+    }
+
+    try {
+      clearMessages();
+      setPreviewLoading(true);
+      const response = await fetch(
+        `${API_BASE}/admit-cards/admin/preview/${encodeURIComponent(previewRegistrationId)}`,
+        { credentials: "include" }
+      );
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || "Unable to generate the admit card preview.");
+      }
+      const pdf = await response.blob();
+      const previewUrl = URL.createObjectURL(pdf);
+      window.open(previewUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(previewUrl), 60_000);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to generate the admit card preview.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const previewSyntheticAdmitCard = async () => {
+    try {
+      clearMessages();
+      setPreviewLoading(true);
+      const response = await fetch(`${API_BASE}/admit-cards/admin/synthetic-preview`, {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || "Unable to generate the synthetic admit card preview.");
+      }
+      const pdf = await response.blob();
+      const previewUrl = URL.createObjectURL(pdf);
+      window.open(previewUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(previewUrl), 60_000);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to generate the synthetic admit card preview.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   /*
    * ==========================================
    * STATISTICS
@@ -447,6 +557,9 @@ const loadRegistrations = useCallback(async () => {
       label: "Competitions",
       icon: "🏆",
       roles: ["superadmin"],
+    },
+    {
+      id: "admit-cards", label: "Admit Cards", icon: "🎫", roles: ["superadmin"],
     },
     {
       id: "results",
@@ -1849,6 +1962,64 @@ const renderRegistrations = () => (
         </div>
       )}
 
+    </section>
+  );
+
+  const renderAdmitCards = () => (
+    <section className="admin-section">
+      <div className="section-header">
+        <div>
+          <p className="admin-eyebrow">SUPER ADMIN ONLY</p>
+          <h2>Admit Cards</h2>
+          <p>Manage the release gate and generate a secure preview for an eligible registration.</p>
+        </div>
+        <button type="button" className="secondary-btn" onClick={loadAdmitSettings} disabled={admitLoading}>
+          {admitLoading ? "Loading…" : "Refresh"}
+        </button>
+      </div>
+
+      <div className={admitSettings.enabled ? "admin-success" : "admin-error"}>
+        {admitSettings.enabled
+          ? `Downloads are enabled and will remain unavailable until ${new Date(admitSettings.releaseAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST.`
+          : "Emergency disable is active. The backend blocks all public downloads immediately."}
+      </div>
+
+      <form className="admin-form" onSubmit={saveAdmitSettings}>
+        <div className="form-group">
+          <label htmlFor="admit-card-competition">Competition</label>
+          <select id="admit-card-competition" required value={admitSettings.competitionId} onChange={(event) => setAdmitSettings({ ...admitSettings, competitionId: event.target.value })}>
+            <option value="">Select competition</option>
+            {competitions.map((competition) => <option key={competition._id} value={competition._id}>{competition.name}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label htmlFor="admit-card-release">Release date and time (IST)</label>
+          <input id="admit-card-release" type="datetime-local" required value={admitSettings.releaseAt} onChange={(event) => setAdmitSettings({ ...admitSettings, releaseAt: event.target.value })} />
+          <small>Default: 11 December 2026, 12:00 noon IST.</small>
+        </div>
+        <div className="form-group">
+          <label htmlFor="admit-card-enabled">
+            <input id="admit-card-enabled" type="checkbox" checked={admitSettings.enabled} onChange={(event) => setAdmitSettings({ ...admitSettings, enabled: event.target.checked })} /> Enable public downloads
+          </label>
+          <small>Turn this off for an emergency stop. It is enforced server-side.</small>
+        </div>
+        <button type="submit" className="primary-btn" disabled={admitLoading}>{admitLoading ? "Saving…" : "Save settings"}</button>
+      </form>
+
+      <div className="admin-form" style={{ marginTop: "1.5rem" }}>
+        <h3>Secure admit card preview</h3>
+        <p>Preview uses the same official renderer. It is available only to Super Admins and does not change a registration.</p>
+        <button type="button" className="secondary-btn" onClick={previewSyntheticAdmitCard} disabled={previewLoading}>
+          {previewLoading ? "Generating preview…" : "Open synthetic PDF preview"}
+        </button>
+        <form onSubmit={previewAdmitCard}>
+          <div className="form-group">
+            <label htmlFor="preview-registration-id">Eligible registration number</label>
+            <input id="preview-registration-id" inputMode="numeric" maxLength="7" value={previewRegistrationId} onChange={(event) => setPreviewRegistrationId(event.target.value.replace(/\D/g, ""))} placeholder="e.g. 2608014" />
+          </div>
+          <button type="submit" className="secondary-btn" disabled={previewLoading}>{previewLoading ? "Generating preview…" : "Open PDF preview"}</button>
+        </form>
+      </div>
     </section>
   );
 
@@ -3387,6 +3558,10 @@ const renderQueries = () => (
                       setActiveSection(
                         item.id
                       );
+
+                      if (item.id === "admit-cards") {
+                        loadAdmitSettings();
+                      }
                     }}
                   >
                     <span>
@@ -3499,6 +3674,11 @@ const renderQueries = () => (
             "competitions" &&
             isSuperAdmin &&
             renderCompetitions()}
+
+          {activeSection ===
+            "admit-cards" &&
+            isSuperAdmin &&
+            renderAdmitCards()}
 
           {activeSection ===
             "results" &&

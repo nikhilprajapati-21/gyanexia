@@ -31,6 +31,7 @@ import RoleRoute from "./components/RoleRoute";
 import StudentCompetitionDetails from "./pages/StudentCompetitionDetails";
 import AdminQueries from "./pages/AdminQueries";
 import AdmitCard from "./pages/AdmitCard";
+import VerifyAdmitCard from "./pages/VerifyAdmitCard";
 
 
 function App() {
@@ -100,6 +101,7 @@ function App() {
             element={<StudentRegister />}
           />
           <Route path="/admit-card" element={<AdmitCard />} />
+          <Route path="/verify-admit-card/:token" element={<VerifyAdmitCard />} />
 
 
           {/* ==========================================

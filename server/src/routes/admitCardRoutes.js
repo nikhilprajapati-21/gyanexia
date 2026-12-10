@@ -5,6 +5,7 @@ import {
   downloadPublicAdmitCard,
   getSettings,
   publicAvailability,
+  syntheticAdminPreview,
   upsertSettings,
   verifyPublicRegistration,
   verifyQrToken,
@@ -20,8 +21,9 @@ router.get("/download/:token", publicLimiter, downloadPublicAdmitCard);
 router.get("/verify-qr/:token", optionalProtect, verifyQrToken);
 
 router.use(protect, adminOrSuperAdmin);
-router.get("/admin/settings", getSettings);
-router.get("/admin/preview/:registrationId", adminPreview);
+router.get("/admin/settings", superAdminOnly, getSettings);
+router.get("/admin/synthetic-preview", superAdminOnly, syntheticAdminPreview);
+router.get("/admin/preview/:registrationId", superAdminOnly, adminPreview);
 router.put("/admin/settings", superAdminOnly, upsertSettings);
 
 export default router;

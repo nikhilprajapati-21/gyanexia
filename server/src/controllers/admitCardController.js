@@ -141,3 +141,34 @@ export const adminPreview = async (request, response, next) => {
     return response.status(200).send(pdf);
   } catch (error) { return next(error); }
 };
+
+export const syntheticAdminPreview = async (_request, response, next) => {
+  try {
+    const webUrl = (process.env.PUBLIC_WEB_URL || "https://www.gyanexia.in").replace(/\/$/, "");
+    const qrDataUri = await QRCode.toDataURL(`${webUrl}/verify-admit-card/preview-only`, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 200,
+    });
+    const pdf = await renderAdmitCardPdf(
+      {
+        name: "Sample Student / नमूना विद्यार्थी",
+        registrationId: "2608014",
+        parentName: "Sample Guardian / नमूना अभिभावक",
+        class: "08",
+        medium: "Hindi / हिंदी",
+        schoolOrCoaching: "Gyanexia Sample School / ज्ञानएक्सिया नमूना विद्यालय",
+      },
+      { examinationCentre: "संविलियन विद्यालय, डेलपंडरवा (Delpandarwa), Hardoi, Uttar Pradesh – 241407" },
+      { qrDataUri }
+    );
+    response.set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": "inline; filename=Gyanexia_Admit_Card_Sample.pdf",
+      "Cache-Control": "private, no-store",
+    });
+    return response.status(200).send(pdf);
+  } catch (error) {
+    return next(error);
+  }
+};
