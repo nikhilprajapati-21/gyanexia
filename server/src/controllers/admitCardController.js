@@ -206,9 +206,28 @@ export const getSettings = async (request, response, next) => { try { return res
 
 export const upsertSettings = async (request, response, next) => {
   try {
-    const { competitionId, ...values } = request.body;
+    const { competitionId, releaseAt, ...values } = request.body;
     if (!competitionId) return response.status(400).json({ message: "Competition is required." });
-    const settings = await AdmitCardSettings.findOneAndUpdate({ competition: competitionId }, { $set: values, $setOnInsert: { competition: competitionId, releaseAt: DEFAULT_RELEASE_AT, examinationCentre: "संविलियन विद्यालय, डेलपंडरवा (Delpandarwa), Hardoi, Uttar Pradesh – 241407" } }, { new: true, upsert: true, runValidators: true });
+
+    const update = {
+      $set: values,
+      $setOnInsert: {
+        competition: competitionId,
+        examinationCentre: "संविलियन विद्यालय, डेलपंडरवा (Delpandarwa), Hardoi, Uttar Pradesh – 241407",
+      },
+    };
+
+    if (releaseAt === undefined) {
+      update.$setOnInsert.releaseAt = DEFAULT_RELEASE_AT;
+    } else {
+      update.$set.releaseAt = releaseAt;
+    }
+
+    const settings = await AdmitCardSettings.findOneAndUpdate(
+      { competition: competitionId },
+      update,
+      { new: true, upsert: true, runValidators: true }
+    );
     return response.status(200).json({ settings });
   } catch (error) { return next(error); }
 };
