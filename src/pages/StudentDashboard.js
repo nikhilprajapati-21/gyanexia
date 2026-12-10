@@ -576,6 +576,8 @@ export default function StudentDashboard() {
                                 }
                               </strong>
 
+                              <a href="/admit-card" className="marquee-link">Download Admit Card</a>
+
                             </div>
                           )}
 

@@ -105,6 +105,10 @@ const Home = () => {
     ))}
   </div>
 </div>
+            <div className="hero-pills" style={{ marginTop: "18px" }}>
+              <span>GYANEXIA TALENT HUNT – 2026</span>
+              <a href="/admit-card" className="marquee-link">Download Admit Card / प्रवेश पत्र डाउनलोड करें</a>
+            </div>
           </div>
         </div>
       </section>
