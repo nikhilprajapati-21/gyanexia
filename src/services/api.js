@@ -234,6 +234,12 @@ export const registrationApi = {
     });
   },
 
+  get: async (id) => {
+    return apiRequest(`/registrations/my/${id}`, {
+      method: "GET",
+    });
+  },
+
 
   /*
    * ADMIN / SUPERADMIN
@@ -243,6 +249,13 @@ export const registrationApi = {
   adminAll: async () => {
     return apiRequest("/registrations/admin/all", {
       method: "GET",
+    });
+  },
+
+  manualCreate: async (registrationData) => {
+    return apiRequest("/registrations/admin/manual", {
+      method: "POST",
+      body: JSON.stringify(registrationData),
     });
   },
 };

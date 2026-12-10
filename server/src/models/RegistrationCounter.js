@@ -4,10 +4,8 @@ const registrationCounterSchema =
   new mongoose.Schema(
     {
       /*
-       * One counter per competition.
-       *
-       * Example key:
-       * registration:competitionId
+       * One counter per year and class. Registration IDs do not encode a
+       * competition identifier, so this scope preserves global uniqueness.
        */
       key: {
         type: String,

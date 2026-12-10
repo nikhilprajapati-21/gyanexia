@@ -526,10 +526,6 @@ export default function StudentDashboard() {
                     const competition =
                       registration.competition;
 
-                    const isPaid =
-                      registration.paymentStatus ===
-                      "paid";
-
                     return (
 
                       <div
@@ -556,54 +552,34 @@ export default function StudentDashboard() {
                         </div>
 
 
-                        {/* PAYMENT / REGISTRATION INFO */}
+                        <div className="registration-meta">
 
-                        {isPaid ? (
-
-                          <div className="registration-meta">
-
-                            <span className="registered-badge">
-                              <span className="registered-check">
-                                ✓
-                              </span>
-
-                              Registered
+                          <span className="registered-badge">
+                            <span className="registered-check">
+                              ✓
                             </span>
 
+                            Registered
+                          </span>
 
-                            {registration.registrationId && (
-                              <div className="registration-id">
 
-                                <span>
-                                  Registration ID
-                                </span>
+                          {registration.registrationId && (
+                            <div className="registration-id">
 
-                                <strong>
-                                  {
-                                    registration.registrationId
-                                  }
-                                </strong>
-
-                              </div>
-                            )}
-
-                          </div>
-
-                        ) : (
-
-                          <div className="registration-meta">
-
-                            <span className="pending-badge">
                               <span>
-                                ⏳
+                                Registration ID
                               </span>
 
-                              Payment Pending
-                            </span>
+                              <strong>
+                                {
+                                  registration.registrationId
+                                }
+                              </strong>
 
-                          </div>
+                            </div>
+                          )}
 
-                        )}
+                        </div>
 
                       </div>
                     );

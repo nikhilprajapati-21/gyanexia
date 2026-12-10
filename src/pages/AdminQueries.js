@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { queryApi } from "../services/api";
 import "./AdminQueries.css";
 
@@ -29,7 +29,7 @@ export default function AdminQueries() {
    * ==========================================
    */
 
-  const loadQueries = async () => {
+  const loadQueries = useCallback(async () => {
 
     try {
 
@@ -37,7 +37,7 @@ export default function AdminQueries() {
       setError("");
 
       const data =
-        await queryApi.getAll();
+        await queryApi.all();
 
       setQueries(
         data.queries || []
@@ -60,7 +60,7 @@ export default function AdminQueries() {
       setLoading(false);
 
     }
-  };
+  }, []);
 
 
   /*
@@ -73,7 +73,7 @@ export default function AdminQueries() {
 
     loadQueries();
 
-  }, []);
+  }, [loadQueries]);
 
 
   /*

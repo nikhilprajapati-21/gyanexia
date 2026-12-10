@@ -514,6 +514,19 @@
   line-height: 1.5;
 }
 
+.registration-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.manual-registration-note {
+  margin: 4px 0 0;
+  color: #7a849d;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 
 /* =========================================
    QUICK ACTIONS

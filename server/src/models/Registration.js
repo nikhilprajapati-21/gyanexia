@@ -73,11 +73,33 @@ const registrationSchema =
         enum: [
           "pending",
           "paid",
+          "fee_waived",
+          "paid_offline",
           "failed",
           "refunded",
         ],
         default: "pending",
         index: true,
+      },
+
+      registrationMethod: {
+        type: String,
+        enum: ["online", "manual"],
+        default: "online",
+        index: true,
+      },
+
+      confirmationStatus: {
+        type: String,
+        enum: ["pending", "confirmed"],
+        default: "pending",
+        index: true,
+      },
+
+      manualRegisteredBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
       },
 
       paymentAmount: {

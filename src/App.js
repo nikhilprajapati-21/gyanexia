@@ -150,7 +150,16 @@ function App() {
 
            <Route
   path="/admin/queries"
-  element={<AdminQueries />}
+  element={
+    <RoleRoute
+      allowedRoles={[
+        "admin",
+        "superadmin",
+      ]}
+    >
+      <AdminQueries />
+    </RoleRoute>
+  }
 />
 
           {/* ==========================================

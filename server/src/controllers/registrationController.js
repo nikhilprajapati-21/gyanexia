@@ -4,6 +4,7 @@ import Razorpay from "razorpay";
 
 import Registration from "../models/Registration.js";
 import Competition from "../models/Competition.js";
+import User from "../models/User.js";
 import generateRegistrationId from "../utils/generateRegistrationId.js";
 
 /*
@@ -15,6 +16,27 @@ import generateRegistrationId from "../utils/generateRegistrationId.js";
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
+
+/*
+ * Student-facing registration reads deliberately exclude payment and internal
+ * administration data. Those details remain available through the protected
+ * administrator endpoint, while a student can still see their confirmed
+ * competition and registration ID.
+ */
+const toStudentRegistration = (registration) => ({
+  _id: registration._id,
+  registrationId: registration.registrationId,
+  name: registration.name,
+  mobileNumber: registration.mobileNumber,
+  class: registration.class,
+  medium: registration.medium,
+  schoolOrCoaching: registration.schoolOrCoaching,
+  parentName: registration.parentName,
+  parentMobileNumber: registration.parentMobileNumber,
+  registeredAt: registration.registeredAt,
+  createdAt: registration.createdAt,
+  competition: registration.competition,
 });
 
 
@@ -183,7 +205,8 @@ export const createRegistration = async (
 
     if (
       registration &&
-      registration.paymentStatus === "paid"
+      (registration.paymentStatus === "paid" ||
+        registration.confirmationStatus === "confirmed")
     ) {
       return response.status(409).json({
         message:
@@ -590,6 +613,9 @@ export const verifyPayment = async (
     registration.paymentStatus =
       "paid";
 
+    registration.confirmationStatus =
+      "confirmed";
+
 
     /*
      * ------------------------------------------
@@ -665,15 +691,11 @@ export const getMyRegistrations =
 
       const registrations =
         await Registration.find({
-          student:
-            request.user._id,
-
-          /*
-           * Only completed registrations
-           * should appear in "My Competitions".
-           */
-          paymentStatus:
-            "paid",
+          student: request.user._id,
+          $or: [
+            { paymentStatus: "paid" },
+            { confirmationStatus: "confirmed" },
+          ],
         })
           .populate(
             "competition",
@@ -687,7 +709,7 @@ export const getMyRegistrations =
 
       return response.status(200).json({
 
-        registrations,
+        registrations: registrations.map(toStudentRegistration),
 
       });
 
@@ -753,8 +775,10 @@ export const getMyRegistration =
           student:
             request.user._id,
 
-          paymentStatus:
-            "paid",
+          $or: [
+            { paymentStatus: "paid" },
+            { confirmationStatus: "confirmed" },
+          ],
 
         }).populate(
           "competition",
@@ -773,7 +797,7 @@ export const getMyRegistration =
 
       return response.status(200).json({
 
-        registration,
+        registration: toStudentRegistration(registration),
 
       });
 
@@ -795,7 +819,8 @@ export const getMyRegistration =
  *
  * ADMIN + SUPERADMIN ONLY
  *
- * Returns completed/paid registrations.
+ * Returns every registration so authorized staff can follow up on pending,
+ * failed, refunded, online, and manual registrations.
  */
 export const getAllRegistrations = async (
   request,
@@ -803,9 +828,7 @@ export const getAllRegistrations = async (
   next
 ) => {
   try {
-    const registrations = await Registration.find({
-      paymentStatus: "paid",
-    })
+    const registrations = await Registration.find({})
       .populate(
         "competition",
         "name tagline examDate mode registrationFee registrationCode status"
@@ -819,8 +842,32 @@ export const getAllRegistrations = async (
         createdAt: -1,
       });
 
+    const responseRegistrations = registrations.map((registration) => ({
+      _id: registration._id,
+      registrationId: registration.registrationId,
+      name: registration.name,
+      mobileNumber: registration.mobileNumber,
+      class: registration.class,
+      medium: registration.medium,
+      schoolOrCoaching: registration.schoolOrCoaching,
+      parentName: registration.parentName,
+      parentMobileNumber: registration.parentMobileNumber,
+      paymentStatus: registration.paymentStatus,
+      paymentAmount: registration.paymentAmount,
+      razorpayOrderId: registration.razorpayOrderId,
+      razorpayPaymentId: registration.razorpayPaymentId,
+      registeredAt: registration.registeredAt,
+      createdAt: registration.createdAt,
+      registrationMethod: registration.registrationMethod || "online",
+      confirmationStatus:
+        registration.confirmationStatus ||
+        (registration.paymentStatus === "paid" ? "confirmed" : "pending"),
+      student: registration.student,
+      competition: registration.competition,
+    }));
+
     return response.status(200).json({
-      registrations,
+      registrations: responseRegistrations,
       count: registrations.length,
     });
   } catch (error) {
@@ -829,6 +876,136 @@ export const getAllRegistrations = async (
       error
     );
 
+    return next(error);
+  }
+};
+
+export const createManualRegistration = async (request, response, next) => {
+  try {
+    const {
+      name,
+      mobileNumber,
+      class: studentClass,
+      stream,
+      medium,
+      schoolOrCoaching,
+      competitionId,
+      parentName,
+      parentMobileNumber,
+      paymentStatus,
+    } = request.body;
+
+    const normalizedName = String(name || "").trim();
+    const normalizedMobile = String(mobileNumber || "").trim();
+    const normalizedClass = String(studentClass || "").trim();
+    const normalizedStream = String(stream || "").trim();
+    const normalizedSchool = String(schoolOrCoaching || "").trim();
+    const normalizedParentName = String(parentName || "").trim();
+    const normalizedParentMobile = String(parentMobileNumber || "").trim();
+    const validClasses = ["5", "6", "7", "8", "9", "10", "11", "12"];
+
+    if (normalizedName.length < 2 || normalizedName.length > 80) {
+      return response.status(400).json({ message: "Student name must be between 2 and 80 characters." });
+    }
+    if (!/^[6-9]\d{9}$/.test(normalizedMobile)) {
+      return response.status(400).json({ message: "Enter a valid 10-digit student mobile number." });
+    }
+    if (!validClasses.includes(normalizedClass)) {
+      return response.status(400).json({ message: "Class must be between 5 and 12." });
+    }
+    if (!mongoose.Types.ObjectId.isValid(competitionId)) {
+      return response.status(400).json({ message: "A valid competition is required." });
+    }
+    if (!normalizedSchool || normalizedSchool.length > 150) {
+      return response.status(400).json({ message: "School or coaching name is required and must not exceed 150 characters." });
+    }
+    if (!["Hindi", "English"].includes(medium)) {
+      return response.status(400).json({ message: "Medium must be Hindi or English." });
+    }
+    if (["11", "12"].includes(normalizedClass) && !["Mathematics", "Biology"].includes(normalizedStream)) {
+      return response.status(400).json({ message: "Select Mathematics or Biology for Class 11 or 12." });
+    }
+    if (!["11", "12"].includes(normalizedClass) && normalizedStream) {
+      return response.status(400).json({ message: "Stream is only applicable to Classes 11 and 12." });
+    }
+    if (!normalizedParentName || !/^[6-9]\d{9}$/.test(normalizedParentMobile)) {
+      return response.status(400).json({ message: "A parent name and valid 10-digit parent mobile number are required." });
+    }
+    if (!["fee_waived", "paid_offline"].includes(paymentStatus)) {
+      return response.status(400).json({ message: "Payment status must be Fee Waived or Paid Offline." });
+    }
+
+    const competition = await Competition.findById(competitionId);
+    if (!competition) {
+      return response.status(404).json({ message: "Competition not found." });
+    }
+    if (!competition.eligibleClasses.map(String).includes(normalizedClass)) {
+      return response.status(403).json({ message: "The selected class is not eligible for this competition." });
+    }
+
+    let student = await User.findOne({ mobileNumber: normalizedMobile });
+    if (student && student.role !== "student") {
+      return response.status(409).json({ message: "This mobile number belongs to an administrator account." });
+    }
+    if (student && String(student.class) !== normalizedClass) {
+      return response.status(409).json({ message: "This mobile number already belongs to a student in a different class." });
+    }
+
+    if (!student) {
+      const temporaryPassword = crypto.randomBytes(32).toString("base64url");
+      student = await User.create({
+        name: normalizedName,
+        class: normalizedClass,
+        stream: ["11", "12"].includes(normalizedClass) ? normalizedStream : undefined,
+        mobileNumber: normalizedMobile,
+        password: temporaryPassword,
+        medium,
+        schoolOrCoaching: normalizedSchool,
+        role: "student",
+      });
+    }
+
+    const existingRegistration = await Registration.findOne({
+      student: student._id,
+      competition: competition._id,
+    });
+    if (existingRegistration) {
+      return response.status(409).json({ message: "This student is already registered for the selected competition." });
+    }
+
+    const registrationId = await generateRegistrationId(competition, normalizedClass);
+    const registration = await Registration.create({
+      registrationId,
+      student: student._id,
+      competition: competition._id,
+      name: normalizedName,
+      mobileNumber: normalizedMobile,
+      class: normalizedClass,
+      medium,
+      schoolOrCoaching: normalizedSchool,
+      parentName: normalizedParentName,
+      parentMobileNumber: normalizedParentMobile,
+      paymentStatus,
+      paymentAmount: paymentStatus === "fee_waived" ? 0 : Number(competition.registrationFee || 0),
+      registrationMethod: "manual",
+      confirmationStatus: "confirmed",
+      manualRegisteredBy: request.user._id,
+      registeredAt: new Date(),
+    });
+
+    const populatedRegistration = await registration.populate([
+      { path: "student", select: "name mobileNumber class medium schoolOrCoaching role" },
+      { path: "competition", select: "name examDate mode" },
+    ]);
+
+    return response.status(201).json({
+      message: "Student registration confirmed successfully.",
+      registration: populatedRegistration,
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return response.status(409).json({ message: "A duplicate student registration or registration ID was detected. Please try again." });
+    }
     return next(error);
   }
 };

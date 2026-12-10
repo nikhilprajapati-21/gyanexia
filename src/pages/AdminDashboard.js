@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./AdminDashboard.css";
-import { API_BASE_URL } from "../services/api";
+import { API_BASE_URL, registrationApi } from "../services/api";
 
 const API_BASE = API_BASE_URL;
 
@@ -32,6 +32,19 @@ const emptyCompetition = {
   status: "upcoming",
 };
 
+const emptyManualRegistration = {
+  name: "",
+  mobileNumber: "",
+  class: "",
+  stream: "",
+  medium: "",
+  schoolOrCoaching: "",
+  competitionId: "",
+  parentName: "",
+  parentMobileNumber: "",
+  paymentStatus: "fee_waived",
+};
+
 const AdminDashboard = () => {
   const [currentUser, setCurrentUser] = useState(null);
 
@@ -43,6 +56,10 @@ const AdminDashboard = () => {
   const [results, setResults] = useState([]);
   const [queries, setQueries] = useState([]);
   const [registrations, setRegistrations] = useState([]);
+  const [registrationLoading, setRegistrationLoading] = useState(false);
+  const [registrationError, setRegistrationError] = useState("");
+  const [showManualRegistrationForm, setShowManualRegistrationForm] = useState(false);
+  const [manualRegistrationForm, setManualRegistrationForm] = useState(emptyManualRegistration);
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] =
@@ -220,14 +237,9 @@ const loadQueries = useCallback(async () => {
 
 const loadRegistrations = useCallback(async () => {
   try {
-    const data = await apiRequest(
-      "/registrations/admin/all"
-    );
-
-    console.log(
-      "ADMIN REGISTRATIONS:",
-      data
-    );
+    setRegistrationLoading(true);
+    setRegistrationError("");
+    const data = await registrationApi.adminAll();
 
     const registrationList =
       Array.isArray(data?.registrations)
@@ -236,19 +248,17 @@ const loadRegistrations = useCallback(async () => {
 
     setRegistrations(registrationList);
   } catch (error) {
-    console.error(
-      "REGISTRATION API ERROR:",
-      error
-    );
-
     setRegistrations([]);
 
-    setError(
-      error?.message ||
-        "Unable to load competition registrations."
+    setRegistrationError(
+      error?.status === 401 || error?.status === 403
+        ? "Administrator authorization is required to view competition registrations."
+        : error?.message || "Unable to load competition registrations."
     );
+  } finally {
+    setRegistrationLoading(false);
   }
-}, [apiRequest]);
+}, []);
 
   /*
    * ==========================================
@@ -317,6 +327,51 @@ const loadRegistrations = useCallback(async () => {
         error.message ||
           "Unable to refresh dashboard."
       );
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const openManualRegistrationForm = () => {
+    clearMessages();
+    setRegistrationError("");
+    setManualRegistrationForm(emptyManualRegistration);
+    setShowManualRegistrationForm(true);
+  };
+
+  const closeManualRegistrationForm = () => {
+    setShowManualRegistrationForm(false);
+    setManualRegistrationForm(emptyManualRegistration);
+  };
+
+  const handleManualRegistrationChange = (event) => {
+    const { name, value } = event.target;
+
+    setManualRegistrationForm((previous) => ({
+      ...previous,
+      [name]: name === "mobileNumber" || name === "parentMobileNumber"
+        ? value.replace(/\D/g, "")
+        : value,
+      ...(name === "class" && !["11", "12"].includes(value)
+        ? { stream: "" }
+        : {}),
+    }));
+  };
+
+  const saveManualRegistration = async (event) => {
+    event.preventDefault();
+    if (!isSuperAdmin) return;
+
+    try {
+      clearMessages();
+      setActionLoading("manual-registration");
+      const data = await registrationApi.manualCreate(manualRegistrationForm);
+      setSuccess(data.message || "Student registration confirmed successfully.");
+      closeManualRegistrationForm();
+      await loadRegistrations();
+      await loadUsers();
+    } catch (requestError) {
+      setRegistrationError(requestError.message || "Unable to create manual registration.");
     } finally {
       setActionLoading(null);
     }
@@ -1298,19 +1353,32 @@ const renderRegistrations = () => (
         </p>
       </div>
 
-      <div>
-        <strong>
-          {registrations.length}
-        </strong>
+      <div className="registration-header-actions">
+        <div>
+          <strong>{registrations.length}</strong>
+          <span>{" "}Registered</span>
+        </div>
 
-        <span>
-          {" "}Registered
-        </span>
+        {isSuperAdmin && (
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={openManualRegistrationForm}
+          >
+            + Add Student
+          </button>
+        )}
       </div>
     </div>
 
 
-    {registrations.length === 0 ? (
+    {registrationError && (
+      <div className="admin-error">{registrationError}</div>
+    )}
+
+    {registrationLoading ? (
+      <div className="admin-empty">Loading competition registrations…</div>
+    ) : registrations.length === 0 ? (
       <div className="admin-empty">
 
         <div
@@ -1322,9 +1390,7 @@ const renderRegistrations = () => (
           📋
         </div>
 
-        <h3>
-          No competition registrations yet.
-        </h3>
+        <h3>No competition registrations found.</h3>
 
         <p>
           Students who successfully complete
@@ -1348,7 +1414,8 @@ const renderRegistrations = () => (
               <th>Competition</th>
               <th>Parent Name</th>
               <th>Parent Mobile</th>
-              <th>Payment</th>
+              <th>Payment Status</th>
+              <th>Amount</th>
               <th>Registered At</th>
             </tr>
           </thead>
@@ -1422,9 +1489,20 @@ const renderRegistrations = () => (
 
 
                   <td>
-                    <span className="published-badge">
-                      Paid
+                    <span
+                      className={
+                        registration.paymentStatus === "paid" ||
+                        registration.paymentStatus === "paid_offline"
+                          ? "published-badge"
+                          : "draft-badge"
+                      }
+                    >
+                      {String(registration.paymentStatus || "pending").replace(/_/g, " ")}
                     </span>
+                  </td>
+
+                  <td>
+                    ₹{Number(registration.paymentAmount || 0).toLocaleString("en-IN")}
                   </td>
 
 
@@ -2617,6 +2695,54 @@ const renderQueries = () => (
 
   /*
    * ==========================================
+   * MANUAL REGISTRATION MODAL
+   * ==========================================
+   */
+
+  const renderManualRegistrationModal = () => {
+    if (!showManualRegistrationForm) return null;
+
+    return (
+      <div className="modal-overlay">
+        <div className="modal-card">
+          <div className="modal-header">
+            <div>
+              <p className="admin-eyebrow">SUPER ADMIN ONLY</p>
+              <h2>Add Student Registration</h2>
+            </div>
+            <button type="button" className="modal-close" onClick={closeManualRegistrationForm}>×</button>
+          </div>
+
+          <form className="admin-form" onSubmit={saveManualRegistration}>
+            <div className="form-row">
+              <div className="form-group"><label>Student Name</label><input name="name" value={manualRegistrationForm.name} onChange={handleManualRegistrationChange} required /></div>
+              <div className="form-group"><label>Student Mobile Number</label><input name="mobileNumber" inputMode="numeric" maxLength="10" value={manualRegistrationForm.mobileNumber} onChange={handleManualRegistrationChange} required /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>Class</label><select name="class" value={manualRegistrationForm.class} onChange={handleManualRegistrationChange} required><option value="">Select class</option>{["5", "6", "7", "8", "9", "10", "11", "12"].map((classValue) => <option key={classValue} value={classValue}>Class {classValue}</option>)}</select></div>
+              <div className="form-group"><label>Medium</label><select name="medium" value={manualRegistrationForm.medium} onChange={handleManualRegistrationChange} required><option value="">Select medium</option><option value="Hindi">Hindi</option><option value="English">English</option></select></div>
+            </div>
+            {["11", "12"].includes(manualRegistrationForm.class) && <div className="form-group"><label>Stream</label><select name="stream" value={manualRegistrationForm.stream} onChange={handleManualRegistrationChange} required><option value="">Select stream</option><option value="Mathematics">Mathematics</option><option value="Biology">Biology</option></select></div>}
+            <div className="form-group"><label>School / Coaching Name</label><input name="schoolOrCoaching" value={manualRegistrationForm.schoolOrCoaching} onChange={handleManualRegistrationChange} required /></div>
+            <div className="form-group"><label>Competition</label><select name="competitionId" value={manualRegistrationForm.competitionId} onChange={handleManualRegistrationChange} required><option value="">Select competition</option>{competitions.map((competition) => <option key={competition._id} value={competition._id}>{competition.name}</option>)}</select></div>
+            <div className="form-row">
+              <div className="form-group"><label>Parent Name</label><input name="parentName" value={manualRegistrationForm.parentName} onChange={handleManualRegistrationChange} required /></div>
+              <div className="form-group"><label>Parent Mobile Number</label><input name="parentMobileNumber" inputMode="numeric" maxLength="10" value={manualRegistrationForm.parentMobileNumber} onChange={handleManualRegistrationChange} required /></div>
+            </div>
+            <div className="form-group"><label>Payment Status</label><select name="paymentStatus" value={manualRegistrationForm.paymentStatus} onChange={handleManualRegistrationChange} required><option value="fee_waived">Fee Waived</option><option value="paid_offline">Paid Offline</option></select></div>
+            <p className="manual-registration-note">This confirms the registration immediately. It does not send a payment-gateway request.</p>
+            <div className="modal-actions">
+              <button type="button" className="secondary-btn" onClick={closeManualRegistrationForm}>Cancel</button>
+              <button type="submit" className="primary-btn" disabled={actionLoading === "manual-registration"}>{actionLoading === "manual-registration" ? "Saving…" : "Confirm Registration"}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  /*
+   * ==========================================
    * COMPETITION MODAL
    * ==========================================
    */
@@ -3396,6 +3522,8 @@ const renderQueries = () => (
 
 
       {renderCompetitionModal()}
+
+      {renderManualRegistrationModal()}
 
       {renderResultModal()}
 

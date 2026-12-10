@@ -6,11 +6,13 @@ import {
   getMyRegistration,
   verifyPayment,
   getAllRegistrations,
+  createManualRegistration,
 } from "../controllers/registrationController.js";
 
 import {
   protect,
   adminOrSuperAdmin,
+  superAdminOnly,
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -35,6 +37,13 @@ router.get(
   protect,
   adminOrSuperAdmin,
   getAllRegistrations
+);
+
+router.post(
+  "/admin/manual",
+  protect,
+  superAdminOnly,
+  createManualRegistration
 );
 
 
