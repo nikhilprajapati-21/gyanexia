@@ -18,11 +18,22 @@ const english = ["Bring a printed admit card.","Report between 10:00 AM and 10:3
 const hindi = ["प्रवेश पत्र की प्रिंटेड प्रति लेकर आएँ।","सुबह 10:00 से 10:30 बजे के बीच पहुँचें।","आधार अथवा अन्य वैध पहचान पत्र लाएँ।","नीला या काला बॉल पेन लेकर आएँ।","रफ शीट उपलब्ध कराई जाएगी।","रजिस्ट्रेशन नंबर व OMR विवरण ध्यान से भरें।","हर प्रश्न में केवल एक विकल्प पूरा भरें।","इलेक्ट्रॉनिक उपकरण प्रतिबंधित हैं।","नकल या अनुचित साधन पर अयोग्य घोषित किया जा सकता है।","विद्यार्थी को लाने व वापस ले जाने की जिम्मेदारी अभिभावक की है।","अनुशासन रखें और निरीक्षक के निर्देश मानें।"];
 
 export const renderAdmitCardPdf = async (registration, settings, card) => {
-  if (activeRenders >= 1) throw new Error("PDF renderer is busy.");
+  if (activeRenders >= 1) {
+    const error = new Error("PDF renderer is busy.");
+    error.code = "PDF_RENDERER_BUSY";
+    throw error;
+  }
+  activeRenders += 1;
   let browser;
-  const signaturePath = founderSignaturePath();
-  const signatureBase64Path = process.env.FOUNDER_SIGNATURE_BASE64_PATH;
   let signature;
+  let logo;
+  let latin;
+  let devanagari;
+  let qr;
+
+  try {
+    const signaturePath = founderSignaturePath();
+    const signatureBase64Path = process.env.FOUNDER_SIGNATURE_BASE64_PATH;
   if (signatureBase64Path) {
     const encoded = (await fs.readFile(signatureBase64Path, "utf8")).replace(/\s/g, "");
     if (!/^[A-Za-z0-9+/=]+$/.test(encoded)) throw new Error("Founder signature secret is invalid.");
@@ -31,11 +42,16 @@ export const renderAdmitCardPdf = async (registration, settings, card) => {
     try { await fs.access(signaturePath); } catch { throw new Error("Founder signature asset is not configured."); }
     signature = await dataUri("", "image/png", signaturePath); log("signature-loaded", { source: "private-file" });
   }
-  const [logo, latin, devanagari, qr] = await Promise.all([
-    dataUri("gyanexia-logo.png", "image/png"), dataUri("NotoSans-Regular.ttf", "font/ttf"), dataUri("NotoSansDevanagari-Regular.ttf", "font/ttf"), card.qrDataUri,
-  ]);
+    [logo, latin, devanagari, qr] = await Promise.all([
+      dataUri("gyanexia-logo.png", "image/png"), dataUri("NotoSans-Regular.ttf", "font/ttf"), dataUri("NotoSansDevanagari-Regular.ttf", "font/ttf"), card.qrDataUri,
+    ]);
+  } catch (error) {
+    activeRenders -= 1;
+    log("preflight-failure", { error: error?.code || "renderer preflight failed", activeRenders });
+    throw error;
+  }
+
   const qrcode = qr || "";
-  activeRenders += 1;
   log("request-start", { activeRenders });
   const rows = english.map((item, index) => `<div class="inst"><b>${index + 1}.</b> ${item}</div>`).join("");
   const hindiRows = hindi.map((item, index) => `<div class="inst hindi"><b>${index + 1}.</b> ${item}</div>`).join("");
@@ -54,9 +70,17 @@ export const renderAdmitCardPdf = async (registration, settings, card) => {
       "Offline - OMR Based | Bilingual (Hindi &amp; English) | Examination Centre / परीक्षा केंद्र"
     );
 
-  const executablePath = process.env.CHROME_EXECUTABLE_PATH || (process.platform === "win32" ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" : await chromium.executablePath());
-  log("assets-loaded", { fontsLoaded: true, logoLoaded: true });
-  log("chromium-path-resolved", { runtime: process.platform, executableResolved: Boolean(executablePath) });
-  const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), "gyanexia-pdf-"));
+  let executablePath;
+  let userDataDir;
+  try {
+    executablePath = process.env.CHROME_EXECUTABLE_PATH || (process.platform === "win32" ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" : await chromium.executablePath());
+    log("assets-loaded", { fontsLoaded: true, logoLoaded: true });
+    log("chromium-path-resolved", { runtime: process.platform, executableResolved: Boolean(executablePath) });
+    userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), "gyanexia-pdf-"));
+  } catch (error) {
+    activeRenders -= 1;
+    log("preflight-failure", { error: error?.code || "renderer preflight failed", activeRenders });
+    throw error;
+  }
   try { log("chromium-launch-start"); browser = await puppeteer.launch({ executablePath, headless: true, userDataDir, args: process.platform === "win32" ? ["--no-sandbox"] : chromium.args }); log("chromium-launch-success"); const page = await browser.newPage(); page.setDefaultNavigationTimeout(90000); page.on("console", (message) => { if (message.type() === "error") log("browser-console-error", { error: message.text().slice(0, 300) }); }); page.on("requestfailed", (request) => { const url = request.url(); if (!url.startsWith("data:")) log("resource-failure", { resource: new URL(url).origin, error: String(request.failure()?.errorText || "unknown").slice(0, 180) }); }); log("set-content-start"); await page.setContent(refinedHtml, { waitUntil: "domcontentloaded", timeout: 90000 }); log("set-content-success"); log("font-readiness-start"); await page.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise((_, reject) => setTimeout(() => reject(new Error("font timeout")), 30000))]); }); log("font-readiness-success"); log("image-readiness-start"); await page.evaluate(async () => { await Promise.race([Promise.all([...document.images].map((image) => image.decode().catch(() => undefined))), new Promise((_, reject) => setTimeout(() => reject(new Error("image timeout")), 30000))]); }); log("image-readiness-success"); log("pdf-generation-start"); const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } }); log("pdf-generation-success", { pdfBytes: pdf.length }); return pdf; } catch (error) { log("render-failure", { error: String(error?.message || "unknown").slice(0, 300), stack: String(error?.stack || "").split("\n").slice(0, 3).join(" | ").slice(0, 700) }); throw error; } finally { if (browser) { try { await browser.close(); log("browser-cleanup-success"); } catch (error) { log("browser-cleanup-failure", { error: String(error?.message || "unknown").slice(0, 180) }); } } await fs.rm(userDataDir, { recursive: true, force: true }); activeRenders -= 1; log("request-finished", { activeRenders }); }
 };

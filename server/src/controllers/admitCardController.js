@@ -22,6 +22,11 @@ export const eligibleRegistration = (registration) =>
 const settingsFor = async (competition) => AdmitCardSettings.findOne({ competition: competition._id });
 
 const releaseOpen = (settings) => Boolean(settings?.enabled && Date.now() >= new Date(settings.releaseAt).getTime());
+const rendererBusy = (error) => error?.code === "PDF_RENDERER_BUSY";
+const renderRetryResponse = (response) => response
+  .set("Retry-After", "5")
+  .status(503)
+  .json({ message: "Admit card generation is temporarily busy. Please try again in a moment." });
 
 const instructions = [
   "1. Students must bring a printed copy of their admit card to the examination centre. / विद्यार्थी परीक्षा केंद्र पर अपने प्रवेश पत्र की प्रिंटेड प्रति अवश्य लेकर आएँ।",
@@ -110,7 +115,10 @@ export const downloadPublicAdmitCard = async (request, response, next) => {
     await AdmitCard.updateOne({ _id: card._id }, { $set: { firstDownloadedAt: card.firstDownloadedAt || new Date(), lastDownloadedAt: new Date() }, $inc: { downloadCount: 1 } });
     response.set({ "Content-Type": "application/pdf", "Content-Disposition": `inline; filename=Gyanexia_Admit_Card_${registration.registrationId}.pdf`, "Cache-Control": "private, no-store, max-age=0" });
     return response.status(200).send(pdf);
-  } catch (error) { return response.status(404).json({ message: publicFailure }); }
+  } catch (error) {
+    if (rendererBusy(error)) return renderRetryResponse(response);
+    return response.status(404).json({ message: publicFailure });
+  }
 };
 
 export const getMyAdmitCards = async (request, response, next) => {
@@ -189,7 +197,9 @@ export const verifyQrToken = async (request, response, next) => {
     const valid = Boolean(card && registration && settings && eligibleRegistration(registration));
     const authorised = ["admin", "superadmin"].includes(request.user?.role);
     return response.status(200).json({ valid, ...(valid && authorised ? { registration: { name: registration.name, registrationId: registration.registrationId, parentName: registration.parentName, class: registration.class, medium: registration.medium, schoolOrCoaching: registration.schoolOrCoaching, competitionName: registration.competition.name, examDate: "13 December 2026", examinationCentre: settings.examinationCentre } } : {}) });
-  } catch (error) { return next(error); }
+  } catch (error) {
+    return next(error);
+  }
 };
 
 export const getSettings = async (request, response, next) => { try { return response.status(200).json({ settings: await AdmitCardSettings.find({}).populate("competition", "name") }); } catch (error) { return next(error); } };
@@ -212,7 +222,10 @@ export const adminPreview = async (request, response, next) => {
     const pdf = await buildPdf(registration, settings, card);
     response.set({ "Content-Type": "application/pdf", "Content-Disposition": `inline; filename=Gyanexia_Admit_Card_${registration.registrationId}.pdf`, "Cache-Control": "private, no-store" });
     return response.status(200).send(pdf);
-  } catch (error) { return next(error); }
+  } catch (error) {
+    if (rendererBusy(error)) return renderRetryResponse(response);
+    return next(error);
+  }
 };
 
 export const syntheticAdminPreview = async (_request, response, next) => {
@@ -242,6 +255,7 @@ export const syntheticAdminPreview = async (_request, response, next) => {
     });
     return response.status(200).send(pdf);
   } catch (error) {
+    if (rendererBusy(error)) return renderRetryResponse(response);
     return next(error);
   }
 };

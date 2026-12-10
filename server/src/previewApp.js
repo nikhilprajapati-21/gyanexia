@@ -17,7 +17,14 @@ app.get("/api/pdf-preview/sample", async (request, response) => {
     const pdf = await renderAdmitCardPdf(registration, settings, { verificationToken: token, qrDataUri });
     response.set({ "Content-Type": "application/pdf", "Content-Disposition": "inline; filename=Gyanexia_Admit_Card_2608014.pdf", "Cache-Control": "no-store" });
     return response.send(pdf);
-  } catch (error) { console.error(JSON.stringify({ component: "pdf-preview", stage: "request-failure", error: String(error?.message || "unknown").slice(0, 300), stack: String(error?.stack || "").split("\n").slice(0, 3).join(" | ").slice(0, 700), rssMb: Math.round(process.memoryUsage().rss / 1048576) })); return response.status(503).json({ message: "Preview PDF is temporarily unavailable." }); }
+  } catch (error) {
+    if (error?.code === "PDF_RENDERER_BUSY") {
+      console.log(JSON.stringify({ component: "pdf-preview", stage: "renderer-busy", rssMb: Math.round(process.memoryUsage().rss / 1048576) }));
+      return response.set("Retry-After", "5").status(503).json({ message: "Preview PDF generation is temporarily busy. Please try again in a moment." });
+    }
+    console.error(JSON.stringify({ component: "pdf-preview", stage: "request-failure", error: String(error?.message || "unknown").slice(0, 300), stack: String(error?.stack || "").split("\n").slice(0, 3).join(" | ").slice(0, 700), rssMb: Math.round(process.memoryUsage().rss / 1048576) }));
+    return response.set("Retry-After", "5").status(503).json({ message: "Preview PDF generation is temporarily unavailable. Please try again in a moment." });
+  }
 });
 app.use((_request, response) => response.status(404).json({ message: "Route not found." }));
 export default app;
