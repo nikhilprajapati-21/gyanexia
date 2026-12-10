@@ -260,6 +260,10 @@ export const registrationApi = {
   },
 };
 
+export const admitCardApi = {
+  mine: async () => apiRequest("/admit-cards/student", { method: "GET" }),
+};
+
 
 /*
  * ==========================================

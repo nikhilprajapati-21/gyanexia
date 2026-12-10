@@ -7,6 +7,7 @@ import {
 
 import {
   authApi,
+  admitCardApi,
   queryApi,
   API_BASE_URL,
 } from "../services/api";
@@ -54,6 +55,23 @@ export default function StudentDashboard() {
 
   const [resultsLoading, setResultsLoading] =
     useState(true);
+
+  const [admitCards, setAdmitCards] = useState([]);
+
+  const [admitCardsLoading, setAdmitCardsLoading] =
+    useState(true);
+
+  const [admitCardsError, setAdmitCardsError] =
+    useState("");
+
+  const [downloadingRegistrationId, setDownloadingRegistrationId] =
+    useState("");
+
+  const [admitCardServerOffset, setAdmitCardServerOffset] =
+    useState(0);
+
+  const [admitCardNow, setAdmitCardNow] =
+    useState(Date.now());
 
 
   /*
@@ -155,6 +173,76 @@ export default function StudentDashboard() {
       );
     } finally {
       setResultsLoading(false);
+    }
+  };
+
+  /*
+   * ==========================================
+   * LOAD MY ADMIT CARDS
+   * ==========================================
+   */
+
+  const loadMyAdmitCards = async () => {
+    try {
+      setAdmitCardsLoading(true);
+      setAdmitCardsError("");
+
+      const data = await admitCardApi.mine();
+
+      const serverTime = Date.parse(data?.serverTime);
+      if (Number.isFinite(serverTime)) {
+        setAdmitCardServerOffset(serverTime - Date.now());
+      }
+
+      setAdmitCards(
+        Array.isArray(data?.cards)
+          ? data.cards
+          : []
+      );
+    } catch (requestError) {
+      setAdmitCardsError(
+        requestError.message ||
+          "Unable to load your admit cards."
+      );
+    } finally {
+      setAdmitCardsLoading(false);
+    }
+  };
+
+  const downloadMyAdmitCard = async (registrationId) => {
+    try {
+      setAdmitCardsError("");
+      setDownloadingRegistrationId(registrationId);
+
+      const response = await fetch(
+        `${API_BASE_URL}/admit-cards/student/${encodeURIComponent(registrationId)}/download`,
+        { credentials: "include" }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(
+          data?.message ||
+            "Admit card is currently unavailable."
+        );
+      }
+
+      const pdf = await response.blob();
+      const pdfUrl = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = pdfUrl;
+      link.download = `Gyanexia_Admit_Card_${registrationId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+    } catch (requestError) {
+      setAdmitCardsError(
+        requestError.message ||
+          "Unable to download your admit card. Please try again."
+      );
+    } finally {
+      setDownloadingRegistrationId("");
     }
   };
 
@@ -261,7 +349,30 @@ export default function StudentDashboard() {
     loadMyRegistrations();
     loadStudentResults();
     loadQueries();
+    loadMyAdmitCards();
+
+    const admitCardRefresh = window.setInterval(
+      loadMyAdmitCards,
+      60_000
+    );
+
+    return () => window.clearInterval(admitCardRefresh);
   }, [student]);
+
+  useEffect(() => {
+    const clock = window.setInterval(
+      () => setAdmitCardNow(Date.now()),
+      1000
+    );
+
+    return () => window.clearInterval(clock);
+  }, []);
+
+  const isAdmitCardOpen = (card) => (
+    Boolean(card?.eligible && card?.enabled) &&
+    (Boolean(card.available) ||
+      admitCardNow + admitCardServerOffset >= Date.parse(card.releaseAt))
+  );
 
 
   /*
@@ -576,8 +687,6 @@ export default function StudentDashboard() {
                                 }
                               </strong>
 
-                              <a href="/admit-card" className="marquee-link">Download Admit Card</a>
-
                             </div>
                           )}
 
@@ -590,6 +699,81 @@ export default function StudentDashboard() {
 
               </div>
             )}
+
+        </article>
+
+
+        {/* ======================================
+            MY ADMIT CARDS
+        ====================================== */}
+
+        <article className="dashboard-card student-admit-cards-card">
+
+          <div className="dashboard-card-icon">
+            🎫
+          </div>
+
+          <h2>
+            My Admit Cards
+          </h2>
+
+          <p className="dashboard-card-description">
+            Download your official admit card without entering your details again.
+          </p>
+
+          {admitCardsLoading && (
+            <div className="dashboard-card-loading">
+              <div className="small-spinner"></div>
+              <span>Checking admit card availability...</span>
+            </div>
+          )}
+
+          {!admitCardsLoading && admitCardsError && (
+            <div className="dashboard-inline-error">
+              <p>{admitCardsError}</p>
+              <button type="button" onClick={loadMyAdmitCards}>Try Again</button>
+            </div>
+          )}
+
+          {!admitCardsLoading && !admitCardsError && admitCards.length === 0 && (
+            <div className="dashboard-empty-state">
+              <div className="empty-state-icon">🎫</div>
+              <h3>No admit cards yet</h3>
+              <p>Your eligible competition registrations will appear here.</p>
+            </div>
+          )}
+
+          {!admitCardsLoading && !admitCardsError && admitCards.length > 0 && (
+            <div className="student-admit-card-list">
+              {admitCards.map((card) => {
+                const cardOpen = isAdmitCardOpen(card);
+
+                return (
+                  <div className="student-admit-card-item" key={card.registrationId || card.competition?.name}>
+                    <div>
+                      <h3>{card.competition?.name || "Gyanexia Talent Hunt 2026"}</h3>
+                      <p>Registration Number: <strong>{card.registrationId || "—"}</strong></p>
+                      <p>{card.name} · Class {card.class}</p>
+                      <p>Exam Date: {card.competition?.examDate || "13 December 2026"}</p>
+                    </div>
+                    <div className="student-admit-card-action">
+                      {!card.eligible && <span className="student-admit-card-status student-admit-card-status--unavailable">Not eligible for an admit card</span>}
+                      {card.eligible && !card.enabled && <span className="student-admit-card-status student-admit-card-status--unavailable">Downloads are temporarily unavailable</span>}
+                      {card.eligible && card.enabled && !cardOpen && <span className="student-admit-card-status">Available {new Date(card.releaseAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>}
+                      <button
+                        type="button"
+                        className="student-admit-card-download"
+                        disabled={!cardOpen || downloadingRegistrationId === card.registrationId}
+                        onClick={() => downloadMyAdmitCard(card.registrationId)}
+                      >
+                        {downloadingRegistrationId === card.registrationId ? "Preparing PDF..." : "Download Admit Card"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
         </article>
 

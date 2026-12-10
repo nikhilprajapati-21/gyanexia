@@ -14,7 +14,7 @@ const asset = (name) => path.join(moduleDirectory, "..", "assets", name);
 const publicFailure = "Registration details could not be verified. Please check your registration number and mobile number.";
 const DEFAULT_RELEASE_AT = new Date("2026-12-11T06:30:00.000Z");
 
-const eligibleRegistration = (registration) =>
+export const eligibleRegistration = (registration) =>
   Boolean(registration?.registrationId) &&
   !["failed", "refunded", "cancelled"].includes(registration.paymentStatus) &&
   (registration.paymentStatus === "paid" || registration.confirmationStatus === "confirmed");
@@ -111,6 +111,74 @@ export const downloadPublicAdmitCard = async (request, response, next) => {
     response.set({ "Content-Type": "application/pdf", "Content-Disposition": `inline; filename=Gyanexia_Admit_Card_${registration.registrationId}.pdf`, "Cache-Control": "private, no-store, max-age=0" });
     return response.status(200).send(pdf);
   } catch (error) { return response.status(404).json({ message: publicFailure }); }
+};
+
+export const getMyAdmitCards = async (request, response, next) => {
+  try {
+    const registrations = await Registration.find({ student: request.user._id })
+      .populate("competition", "name examDate")
+      .sort({ createdAt: -1 });
+
+    const cards = await Promise.all(registrations.map(async (registration) => {
+      const settings = await settingsFor(registration.competition);
+      const eligible = eligibleRegistration(registration);
+      return {
+        registrationId: registration.registrationId,
+        name: registration.name,
+        class: registration.class,
+        competition: registration.competition ? {
+          name: registration.competition.name,
+          examDate: registration.competition.examDate,
+        } : null,
+        eligible,
+        available: Boolean(eligible && releaseOpen(settings)),
+        enabled: Boolean(settings?.enabled),
+        releaseAt: settings?.releaseAt || DEFAULT_RELEASE_AT,
+      };
+    }));
+
+    return response.status(200).json({ cards, serverTime: new Date().toISOString() });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const downloadMyAdmitCard = async (request, response, next) => {
+  try {
+    if (!/^\d{7}$/.test(String(request.params.registrationId || ""))) {
+      return response.status(404).json({ message: "Admit card is currently unavailable." });
+    }
+
+    const registration = await Registration.findOne({
+      registrationId: request.params.registrationId,
+      student: request.user._id,
+    })
+      .populate("competition", "name examDate")
+      .populate("student", "name class medium schoolOrCoaching");
+    const settings = registration ? await settingsFor(registration.competition) : null;
+
+    if (!registration || !settings || !eligibleRegistration(registration) || !releaseOpen(settings)) {
+      return response.status(404).json({ message: "Admit card is currently unavailable." });
+    }
+
+    const card = await getOrCreateCard(registration);
+    const pdf = await buildPdf(registration, settings, card);
+    await AdmitCard.updateOne(
+      { _id: card._id },
+      {
+        $set: { firstDownloadedAt: card.firstDownloadedAt || new Date(), lastDownloadedAt: new Date() },
+        $inc: { downloadCount: 1 },
+      }
+    );
+    response.set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename=Gyanexia_Admit_Card_${registration.registrationId}.pdf`,
+      "Cache-Control": "private, no-store, max-age=0",
+    });
+    return response.status(200).send(pdf);
+  } catch (error) {
+    return next(error);
+  }
 };
 
 export const verifyQrToken = async (request, response, next) => {
