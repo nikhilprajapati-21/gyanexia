@@ -15,6 +15,7 @@ import studentCompetitionRoutes from "./routes/studentCompetitionRoutes.js";
 import queryRoutes from "./routes/queryRoutes.js";
 import registrationRoutes from "./routes/registrationRoutes.js";
 import donationRoutes from "./routes/donationRoutes.js";
+import admitCardRoutes from "./routes/admitCardRoutes.js";
 
 const app = express();
 
@@ -235,6 +236,11 @@ app.use(
 app.use(
   "/api/queries",
   queryRoutes
+);
+
+app.use(
+  "/api/admit-cards",
+  admitCardRoutes
 );
 
 

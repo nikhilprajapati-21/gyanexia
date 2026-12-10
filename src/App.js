@@ -30,6 +30,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import RoleRoute from "./components/RoleRoute";
 import StudentCompetitionDetails from "./pages/StudentCompetitionDetails";
 import AdminQueries from "./pages/AdminQueries";
+import AdmitCard from "./pages/AdmitCard";
 
 
 function App() {
@@ -98,6 +99,7 @@ function App() {
             path="/student/register"
             element={<StudentRegister />}
           />
+          <Route path="/admit-card" element={<AdmitCard />} />
 
 
           {/* ==========================================

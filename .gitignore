@@ -8,3 +8,8 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Private, backend-only founder signature. In Render use FOUNDER_SIGNATURE_PATH
+# with a Secret File at /etc/secrets/founder-signature.png.
+server/.private/
+server/src/assets/founder-signature.png
