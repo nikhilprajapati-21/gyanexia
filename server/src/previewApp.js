@@ -7,6 +7,7 @@ const app = express();
 app.get("/api/health", (_request, response) => response.status(200).json({ status: "ok", mode: "pdf-preview" }));
 app.get("/api/pdf-preview/sample", async (request, response) => {
   if (request.get("X-Preview-Secret") !== process.env.PDF_PREVIEW_SECRET) return response.status(404).json({ message: "Route not found." });
+  console.log(JSON.stringify({ component: "pdf-preview", stage: "authenticated-request", rssMb: Math.round(process.memoryUsage().rss / 1048576) }));
   try {
     const token = crypto.randomBytes(32).toString("base64url");
     const origin = (process.env.PUBLIC_WEB_URL || "http://localhost").replace(/\/$/, "");
@@ -16,7 +17,7 @@ app.get("/api/pdf-preview/sample", async (request, response) => {
     const pdf = await renderAdmitCardPdf(registration, settings, { verificationToken: token, qrDataUri });
     response.set({ "Content-Type": "application/pdf", "Content-Disposition": "inline; filename=Gyanexia_Admit_Card_2608014.pdf", "Cache-Control": "no-store" });
     return response.send(pdf);
-  } catch { return response.status(503).json({ message: "Preview PDF is temporarily unavailable." }); }
+  } catch (error) { console.error(JSON.stringify({ component: "pdf-preview", stage: "request-failure", error: String(error?.message || "unknown").slice(0, 300), stack: String(error?.stack || "").split("\n").slice(0, 3).join(" | ").slice(0, 700), rssMb: Math.round(process.memoryUsage().rss / 1048576) })); return response.status(503).json({ message: "Preview PDF is temporarily unavailable." }); }
 });
 app.use((_request, response) => response.status(404).json({ message: "Route not found." }));
 export default app;
