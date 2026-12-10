@@ -16,9 +16,18 @@ const hindi = ["प्रवेश पत्र की प्रिंटेड 
 
 export const renderAdmitCardPdf = async (registration, settings, card) => {
   const signaturePath = founderSignaturePath();
-  try { await fs.access(signaturePath); } catch { throw new Error("Founder signature asset is not configured."); }
-  const [logo, signature, latin, devanagari, qr] = await Promise.all([
-    dataUri("gyanexia-logo.png", "image/png"), dataUri("", "image/png", signaturePath), dataUri("NotoSans-Regular.ttf", "font/ttf"), dataUri("NotoSansDevanagari-Regular.ttf", "font/ttf"), card.qrDataUri,
+  const signatureBase64Path = process.env.FOUNDER_SIGNATURE_BASE64_PATH;
+  let signature;
+  if (signatureBase64Path) {
+    const encoded = (await fs.readFile(signatureBase64Path, "utf8")).replace(/\s/g, "");
+    if (!/^[A-Za-z0-9+/=]+$/.test(encoded)) throw new Error("Founder signature secret is invalid.");
+    signature = `data:image/png;base64,${encoded}`;
+  } else {
+    try { await fs.access(signaturePath); } catch { throw new Error("Founder signature asset is not configured."); }
+    signature = await dataUri("", "image/png", signaturePath);
+  }
+  const [logo, latin, devanagari, qr] = await Promise.all([
+    dataUri("gyanexia-logo.png", "image/png"), dataUri("NotoSans-Regular.ttf", "font/ttf"), dataUri("NotoSansDevanagari-Regular.ttf", "font/ttf"), card.qrDataUri,
   ]);
   const qrcode = qr || "";
   const rows = english.map((item, index) => `<div class="inst"><b>${index + 1}.</b> ${item}</div>`).join("");

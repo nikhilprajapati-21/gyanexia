@@ -16,6 +16,7 @@ import queryRoutes from "./routes/queryRoutes.js";
 import registrationRoutes from "./routes/registrationRoutes.js";
 import donationRoutes from "./routes/donationRoutes.js";
 import admitCardRoutes from "./routes/admitCardRoutes.js";
+import pdfPreviewRoutes from "./routes/pdfPreviewRoutes.js";
 
 const app = express();
 
@@ -242,6 +243,8 @@ app.use(
   "/api/admit-cards",
   admitCardRoutes
 );
+
+app.use("/api/pdf-preview", pdfPreviewRoutes);
 
 
 /*

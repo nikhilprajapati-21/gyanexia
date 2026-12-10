@@ -6,7 +6,11 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
-    await connectDB();
+    if (process.env.PDF_PREVIEW_MODE !== "true") {
+      await connectDB();
+    } else if (!process.env.PDF_PREVIEW_SECRET) {
+      throw new Error("PDF_PREVIEW_SECRET is required when PDF_PREVIEW_MODE is enabled.");
+    }
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(
