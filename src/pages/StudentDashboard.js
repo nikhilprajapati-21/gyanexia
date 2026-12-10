@@ -8,6 +8,7 @@ import {
 import {
   authApi,
   admitCardApi,
+  fetchPdfWithRetry,
   queryApi,
   API_BASE_URL,
 } from "../services/api";
@@ -214,17 +215,14 @@ export default function StudentDashboard() {
       setAdmitCardsError("");
       setDownloadingRegistrationId(registrationId);
 
-      const response = await fetch(
+      const response = await fetchPdfWithRetry(
         `${API_BASE_URL}/admit-cards/student/${encodeURIComponent(registrationId)}/download`,
         { credentials: "include" }
       );
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(
-          data?.message ||
-            "Admit card is currently unavailable."
-        );
+        throw new Error(data?.message || "Admit card is currently unavailable.");
       }
 
       const pdf = await response.blob();

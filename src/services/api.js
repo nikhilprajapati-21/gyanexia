@@ -54,6 +54,32 @@ export async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
+const wait = (milliseconds) => new Promise((resolve) => {
+  window.setTimeout(resolve, milliseconds);
+});
+
+export async function fetchPdfWithRetry(url, options = {}, maxAttempts = 3) {
+  let response;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    response = await fetch(url, options);
+
+    if (response.status !== 503 || attempt === maxAttempts) {
+      return response;
+    }
+
+    const retryAfterSeconds = Number(response.headers.get("Retry-After"));
+    const baseDelay = Number.isFinite(retryAfterSeconds)
+      ? retryAfterSeconds * 1000
+      : 1000;
+    const jitter = 250 + Math.floor(Math.random() * 501);
+
+    await wait(Math.min(baseDelay + jitter, 6000));
+  }
+
+  return response;
+}
+
 
 /*
  * ==========================================
