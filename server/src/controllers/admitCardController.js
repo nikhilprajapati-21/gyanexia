@@ -14,6 +14,16 @@ const asset = (name) => path.join(moduleDirectory, "..", "assets", name);
 const publicFailure = "Registration details could not be verified. Please check your registration number and mobile number.";
 const DEFAULT_RELEASE_AT = new Date("2026-12-11T06:30:00.000Z");
 
+// Public registrations created before the current form existed can contain
+// harmless formatting such as "+91" or spaces. Compare mobile numbers in a
+// single canonical form without changing what is stored in MongoDB.
+const normalizeMobileNumber = (value) => {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+};
+
+const validMobileNumber = (value) => /^[6-9]\d{9}$/.test(normalizeMobileNumber(value));
+
 export const eligibleRegistration = (registration) =>
   Boolean(registration?.registrationId) &&
   !["failed", "refunded", "cancelled"].includes(registration.paymentStatus) &&
@@ -75,10 +85,13 @@ export const buildPdf = async (registration, settings, card) => {
 };
 
 const findVerifiedRegistration = async (registrationId, mobileNumber) => {
-  if (!/^\d{7}$/.test(String(registrationId || "")) || !/^[6-9]\d{9}$/.test(String(mobileNumber || ""))) return null;
+  if (!/^\d{7}$/.test(String(registrationId || "")) || !validMobileNumber(mobileNumber)) return null;
   const registration = await getRegistration(String(registrationId));
   if (!registration || !eligibleRegistration(registration)) return null;
-  if (![registration.mobileNumber, registration.parentMobileNumber].includes(String(mobileNumber))) return null;
+  const normalizedMobile = normalizeMobileNumber(mobileNumber);
+  const registeredMobiles = [registration.mobileNumber, registration.parentMobileNumber]
+    .map(normalizeMobileNumber);
+  if (!registeredMobiles.includes(normalizedMobile)) return null;
   const settings = await settingsFor(registration.competition);
   return settings ? { registration, settings } : null;
 };

@@ -9,6 +9,13 @@ export default function AdmitCard() {
   const [error, setError] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
 
+  const normalizeMobileInput = (value) => {
+    const digits = value.replace(/\D/g, "");
+    return digits.length > 10 && digits.startsWith("91")
+      ? digits.slice(2, 12)
+      : digits.slice(0, 10);
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     setError(""); setPdfUrl("");
@@ -37,5 +44,5 @@ export default function AdmitCard() {
     }
     finally { setLoading(false); }
   };
-  return <div className="auth-page"><div className="auth-card"><div className="auth-header"><p className="auth-eyebrow">GYANEXIA TALENT HUNT - 2026</p><h1>Download Admit Card</h1><p>प्रवेश पत्र डाउनलोड करें</p></div>{error && <div className="auth-error" style={{whiteSpace:"pre-line"}}>{error}</div>}<form className="auth-form" onSubmit={submit}><div className="form-group"><input value={registrationId} inputMode="numeric" maxLength="7" onChange={(e)=>setRegistrationId(e.target.value.replace(/\D/g,""))} placeholder="Registration Number / रजिस्ट्रेशन नंबर" required /></div><div className="form-group"><input value={mobileNumber} inputMode="numeric" maxLength="10" onChange={(e)=>setMobileNumber(e.target.value.replace(/\D/g,""))} placeholder="Registered Mobile Number / पंजीकृत मोबाइल नंबर" required /></div><button className="auth-submit-btn" disabled={loading}>{loading ? "Verifying…" : "Download Admit Card / प्रवेश पत्र डाउनलोड करें"}</button></form>{pdfUrl && <div className="auth-success"><a href={pdfUrl} target="_blank" rel="noreferrer">Preview Admit Card</a><br/><a href={pdfUrl} download={`Gyanexia_Admit_Card_${registrationId}.pdf`}>Download PDF</a></div>}</div></div>;
+  return <div className="auth-page"><div className="auth-card"><div className="auth-header"><p className="auth-eyebrow">GYANEXIA TALENT HUNT - 2026</p><h1>Download Admit Card</h1><p>प्रवेश पत्र डाउनलोड करें</p></div>{error && <div className="auth-error" style={{whiteSpace:"pre-line"}}>{error}</div>}<form className="auth-form" onSubmit={submit}><div className="form-group"><input value={registrationId} inputMode="numeric" maxLength="7" onChange={(e)=>setRegistrationId(e.target.value.replace(/\D/g,""))} placeholder="Registration Number / रजिस्ट्रेशन नंबर" required /></div><div className="form-group"><input value={mobileNumber} inputMode="tel" onChange={(e)=>setMobileNumber(normalizeMobileInput(e.target.value))} placeholder="Registered Mobile Number / पंजीकृत मोबाइल नंबर" required /></div><button className="auth-submit-btn" disabled={loading}>{loading ? "Verifying…" : "Download Admit Card / प्रवेश पत्र डाउनलोड करें"}</button></form>{pdfUrl && <div className="auth-success"><a href={pdfUrl} target="_blank" rel="noreferrer">Preview Admit Card</a><br/><a href={pdfUrl} download={`Gyanexia_Admit_Card_${registrationId}.pdf`}>Download PDF</a></div>}</div></div>;
 }
