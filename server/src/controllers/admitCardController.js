@@ -81,7 +81,12 @@ const findVerifiedRegistration = async (registrationId, mobileNumber) => {
 export const publicAvailability = async (_request, response, next) => {
   try {
     const settings = await AdmitCardSettings.findOne({ enabled: true }).sort({ releaseAt: 1 });
-    return response.status(200).json({ available: releaseOpen(settings), releaseAt: settings?.releaseAt || DEFAULT_RELEASE_AT, enabled: Boolean(settings?.enabled) });
+    return response.status(200).json({
+      available: releaseOpen(settings),
+      enabled: Boolean(settings?.enabled),
+      releaseAt: settings?.releaseAt || DEFAULT_RELEASE_AT,
+      serverTime: new Date().toISOString(),
+    });
   } catch (error) { return next(error); }
 };
 

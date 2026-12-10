@@ -21,3 +21,66 @@
 .marquee-link:hover {
   color: #ffffff;
 }
+
+.admit-card-announcement {
+  padding: 1.25rem 1rem;
+  background: linear-gradient(120deg, #312360, #7654d8 55%, #d35d99);
+}
+
+.admit-card-announcement__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2rem;
+  align-items: center;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.45rem 1.6rem;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .11);
+  box-shadow: 0 16px 38px rgba(32, 18, 77, .25);
+}
+
+.admit-card-announcement__eyebrow {
+  margin: 0 0 .35rem;
+  color: #ffe39c;
+  font-size: .76rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+.admit-card-announcement h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.admit-card-announcement__date,
+.admit-card-announcement__exam {
+  margin: .35rem 0 0;
+  color: #f6f2ff;
+}
+
+.admit-card-announcement__action { min-width: min(100%, 400px); text-align: center; }
+.admit-card-status { margin: 0 0 .8rem; color: #fff; font-weight: 800; }
+.admit-card-status--pending { color: #fff1b6; }
+.admit-card-status--disabled { margin: 0; padding: .8rem 1rem; border-radius: 12px; color: #6c213d; background: #ffe6ee; line-height: 1.45; }
+
+.admit-card-countdown { display: grid; grid-template-columns: repeat(4, minmax(58px, 1fr)); gap: .55rem; }
+.admit-card-countdown__unit { padding: .65rem .4rem; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; background: rgba(20, 13, 55, .22); }
+.admit-card-countdown__unit strong { display: block; font-size: 1.5rem; line-height: 1; }
+.admit-card-countdown__unit span { display: block; margin-top: .35rem; color: #eee8ff; font-size: .7rem; font-weight: 800; text-transform: uppercase; }
+
+.admit-card-download-button { display: inline-flex; align-items: center; gap: .65rem; padding: .9rem 1.2rem; border-radius: 12px; background: #fff; color: #5d3bb9; font-weight: 900; text-decoration: none; box-shadow: 0 8px 20px rgba(18, 8, 55, .25); transition: transform .2s ease, box-shadow .2s ease; }
+.admit-card-download-button:hover { color: #452795; transform: translateY(-2px); box-shadow: 0 11px 24px rgba(18, 8, 55, .3); }
+
+@media (max-width: 760px) {
+  .admit-card-announcement__inner { grid-template-columns: 1fr; gap: 1.25rem; padding: 1.3rem; text-align: center; }
+  .admit-card-announcement__action { min-width: 0; }
+}
+
+@media (max-width: 390px) {
+  .admit-card-countdown { gap: .35rem; }
+  .admit-card-countdown__unit { min-width: 0; padding: .55rem .2rem; }
+  .admit-card-countdown__unit strong { font-size: 1.25rem; }
+}

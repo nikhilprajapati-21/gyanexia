@@ -2,6 +2,19 @@ import React, { useEffect, useState } from "react";
 import "./Home.css";
 import founderImg from "./founder-image.jpeg";
 import ClassGraph from "./ClassGraph";
+import { API_BASE_URL } from "../services/api";
+
+const DEFAULT_ADMIT_CARD_RELEASE = "2026-12-11T06:30:00.000Z";
+
+const getCountdown = (milliseconds) => {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  return {
+    days: Math.floor(totalSeconds / 86400),
+    hours: Math.floor((totalSeconds % 86400) / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
+  };
+};
 
 const Home = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -10,6 +23,14 @@ const Home = () => {
   const [students, setStudents] = useState(0);
   const [events, setEvents] = useState(0);
   const [competitions, setCompetitions] = useState(0);
+  const [admitCardStatus, setAdmitCardStatus] = useState({
+    loading: true,
+    enabled: true,
+    releaseAt: DEFAULT_ADMIT_CARD_RELEASE,
+    serverOffset: 0,
+    unavailable: false,
+  });
+  const [currentTime, setCurrentTime] = useState(Date.now());
 
   // Slider state
   const images = [
@@ -65,6 +86,55 @@ const Home = () => {
     return () => clearInterval(interval);
   }, [images.length]);
 
+  useEffect(() => {
+    let active = true;
+
+    const loadAdmitCardAvailability = async () => {
+      try {
+        const requestedAt = Date.now();
+        const response = await fetch(`${API_BASE_URL}/admit-cards/availability`);
+        if (!response.ok) throw new Error("Availability request failed.");
+        const data = await response.json();
+        const receivedAt = Date.now();
+        if (!active) return;
+
+        const serverTime = Date.parse(data.serverTime);
+        setAdmitCardStatus({
+          loading: false,
+          enabled: Boolean(data.enabled),
+          releaseAt: data.releaseAt || DEFAULT_ADMIT_CARD_RELEASE,
+          serverOffset: Number.isFinite(serverTime) ? serverTime - ((requestedAt + receivedAt) / 2) : 0,
+          unavailable: false,
+        });
+      } catch {
+        if (active) {
+          setAdmitCardStatus((previous) => ({
+            ...previous,
+            loading: false,
+            unavailable: true,
+          }));
+        }
+      }
+    };
+
+    loadAdmitCardAvailability();
+    const refresh = setInterval(loadAdmitCardAvailability, 60_000);
+    return () => {
+      active = false;
+      clearInterval(refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const serverNow = currentTime + admitCardStatus.serverOffset;
+  const releaseTime = Date.parse(admitCardStatus.releaseAt);
+  const countdown = getCountdown(releaseTime - serverNow);
+  const downloadsOpen = admitCardStatus.enabled && !admitCardStatus.unavailable && serverNow >= releaseTime;
+
   return (
     <div className="home-container">
 
@@ -105,10 +175,43 @@ const Home = () => {
     ))}
   </div>
 </div>
-            <div className="hero-pills" style={{ marginTop: "18px" }}>
-              <span>GYANEXIA TALENT HUNT – 2026</span>
-              <a href="/admit-card" className="marquee-link">Download Admit Card / प्रवेश पत्र डाउनलोड करें</a>
-            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="admit-card-announcement" aria-live="polite">
+        <div className="admit-card-announcement__inner">
+          <div className="admit-card-announcement__copy">
+            <p className="admit-card-announcement__eyebrow">GYANEXIA TALENT HUNT 2026</p>
+            <h2>Admit Card Release</h2>
+            <p className="admit-card-announcement__date">11 December 2026, 12:00 Noon IST</p>
+            <p className="admit-card-announcement__exam">Exam Date: <strong>13 December 2026</strong></p>
+          </div>
+
+          <div className="admit-card-announcement__action">
+            {admitCardStatus.loading && <p className="admit-card-status">Checking admit card availability…</p>}
+            {!admitCardStatus.loading && admitCardStatus.unavailable && (
+              <p className="admit-card-status admit-card-status--pending">We are checking admit card availability. Please try again shortly.</p>
+            )}
+            {!admitCardStatus.loading && !admitCardStatus.unavailable && !admitCardStatus.enabled && (
+              <p className="admit-card-status admit-card-status--disabled">Admit card downloads are temporarily unavailable. Please try again later.</p>
+            )}
+            {!admitCardStatus.loading && !admitCardStatus.unavailable && admitCardStatus.enabled && !downloadsOpen && (
+              <>
+                <p className="admit-card-status">Admit Cards Coming Soon</p>
+                <div className="admit-card-countdown" aria-label="Time until admit card release">
+                  {Object.entries(countdown).map(([label, value]) => (
+                    <div className="admit-card-countdown__unit" key={label}>
+                      <strong>{String(value).padStart(2, "0")}</strong>
+                      <span>{label}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {downloadsOpen && (
+              <a className="admit-card-download-button" href="/admit-card">Download Admit Card <span aria-hidden="true">→</span></a>
+            )}
           </div>
         </div>
       </section>
