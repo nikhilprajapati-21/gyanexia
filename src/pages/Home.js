@@ -373,47 +373,37 @@ const Home = () => {
 
       {/* Founder Section */}
       <section className="founder-section">
-        <div className="section-content">
-          <div className="section-header">
-            <h2 className="section-title">Meet Our Founder</h2>
-            <p className="section-description">
-              "At Gyanexia, our mission is to transform quality education and
-              knowledge sharing into an accessible and impactful experience for
-              all."
-            </p>
-          </div>
-
-          <div className="founder-card-container">
-            <div className="founder-card">
-              <div className="founder-card-content">
-
-                <div className="founder-image-container">
-                  <div
-                    className="founder-image"
-                    style={{ backgroundImage: `url(${founderImg})` }}
-                  ></div>
-                </div>
-                
-
-                <div className="founder-details">
-                  <div className="founder-info">
-                    <h3 className="founder-name">Nikhil Prajapati</h3>
-                    <p className="founder-title">Founder</p>
-                    <p className="founder-bio">
-                      Hi, I am Nikhil Prajapati, a student at IIT Kanpur and the
-                      founder of Gyanexia.
-                    </p>
-                    <blockquote className="founder-quote">
-                      “Talent is everywhere, but opportunity is not. We’re here to
-                      ensure every student gets a fair chance.”
-                    </blockquote>
-                  </div>
-                </div>
-
-              </div>
+        <div className="founder-showcase">
+          <div className="founder-photo-column">
+            <div className="founder-photo-frame">
+              <img className="founder-photo" src={founderImg} alt="Nikhil Prajapati, Founder of Gyanexia" />
             </div>
           </div>
 
+          <div className="founder-content-column">
+            <p className="founder-eyebrow">THE VISION BEHIND GYANEXIA</p>
+            <h2 className="founder-heading">Meet Our Founder</h2>
+            <p className="founder-subtitle">Empowering talent. Creating opportunities.</p>
+            <div className="founder-name-block">
+              <h3>Nikhil Prajapati</h3>
+              <p>Founder, Gyanexia <span aria-hidden="true">|</span> IIT Kanpur Student</p>
+            </div>
+            <p className="founder-introduction">
+              I founded Gyanexia with a simple vision — to make quality education and meaningful opportunities accessible to every student, regardless of their background.
+            </p>
+            <p className="founder-introduction">
+              Through Gyanexia, we aim to identify young talent, encourage curiosity, build confidence and create a platform where every student gets a fair chance to grow and succeed.
+            </p>
+            <blockquote className="founder-quote">
+              <span className="founder-quote-mark" aria-hidden="true">“</span>
+              Talent is everywhere, but opportunity is not. Our mission is to bridge that gap.
+            </blockquote>
+            <div className="founder-missions" aria-label="Gyanexia mission highlights">
+              <div><span aria-hidden="true">◈</span><p>Accessible<br /><strong>Education</strong></p></div>
+              <div><span aria-hidden="true">◎</span><p>Equal<br /><strong>Opportunities</strong></p></div>
+              <div><span aria-hidden="true">✦</span><p>Nurturing<br /><strong>Talent</strong></p></div>
+            </div>
+          </div>
         </div>
       </section>
 
