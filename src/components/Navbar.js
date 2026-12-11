@@ -149,10 +149,6 @@ const Navbar = () => {
             <span className="new-badge">NEW</span>
           </Link>
 
-          <Link to="/admit-card" className="nav-link">
-            Admit Card
-          </Link>
-
           <Link to="/previous-results" className="nav-link">
             Results
           </Link>

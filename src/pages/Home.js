@@ -134,6 +134,13 @@ const Home = () => {
   const releaseTime = Date.parse(admitCardStatus.releaseAt);
   const countdown = getCountdown(releaseTime - serverNow);
   const downloadsOpen = admitCardStatus.enabled && !admitCardStatus.unavailable && serverNow >= releaseTime;
+  const announcementState = admitCardStatus.loading || admitCardStatus.unavailable
+    ? "checking"
+    : !admitCardStatus.enabled
+      ? "disabled"
+      : downloadsOpen
+        ? "released"
+        : "coming-soon";
 
   return (
     <div className="home-container">
@@ -162,19 +169,22 @@ const Home = () => {
               <span>🚀 Analyse</span>
             </div>
 
-            <div className="marquee-container">
-  <div className="marquee-content">
-    {[1, 2, 3, 4, 5].map((item) => (
-      <span key={item}>
-        🏆 Gyanexia Talent Hunt 2026 – Registrations Are Now Open!{" "}
-        <a href="/competitions" className="marquee-link">
-          Click Here!
-        </a>
-      </span>
-      
-    ))}
-  </div>
-</div>
+            <div className="marquee-container" aria-live="polite">
+              <div className="marquee-content">
+                {[1, 2, 3].map((item) => (
+                  <span key={item}>
+                    {announcementState === "released" && <>
+                      📢 Gyanexia Talent Hunt 2026 – Admit Cards Released!{" "}
+                      <a href="/admit-card" className="marquee-link">Download Your Admit Card Now</a>
+                      {" | Exam Date: 13 December 2026"}
+                    </>}
+                    {announcementState === "coming-soon" && <>📢 Gyanexia Talent Hunt 2026 – Admit Cards will be released on 11 December at 12:00 Noon IST</>}
+                    {announcementState === "disabled" && <>📢 Gyanexia Talent Hunt 2026 – Admit card downloads are temporarily unavailable. Please try again later.</>}
+                    {announcementState === "checking" && <>📢 Gyanexia Talent Hunt 2026 – Checking admit card availability…</>}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
