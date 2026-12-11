@@ -7,6 +7,7 @@ import {
   verifyPayment,
   getAllRegistrations,
   createManualRegistration,
+  updateRegistration,
 } from "../controllers/registrationController.js";
 
 import {
@@ -44,6 +45,13 @@ router.post(
   protect,
   superAdminOnly,
   createManualRegistration
+);
+
+router.patch(
+  "/admin/:registrationId",
+  protect,
+  superAdminOnly,
+  updateRegistration
 );
 
 

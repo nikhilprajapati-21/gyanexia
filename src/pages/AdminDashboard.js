@@ -45,6 +45,8 @@ const emptyManualRegistration = {
   paymentStatus: "fee_waived",
 };
 
+const capitalizeNameWords = (value) => value.replace(/(^|[\s'-])([a-z])/g, (_match, prefix, letter) => `${prefix}${letter.toUpperCase()}`);
+
 const AdminDashboard = () => {
   const [currentUser, setCurrentUser] = useState(null);
 
@@ -60,6 +62,8 @@ const AdminDashboard = () => {
   const [registrationError, setRegistrationError] = useState("");
   const [showManualRegistrationForm, setShowManualRegistrationForm] = useState(false);
   const [manualRegistrationForm, setManualRegistrationForm] = useState(emptyManualRegistration);
+  const [editingRegistration, setEditingRegistration] = useState(null);
+  const [editRegistrationForm, setEditRegistrationForm] = useState(null);
   const [admitSettings, setAdmitSettings] = useState({ competitionId: "", enabled: true, releaseAt: "2026-12-11T09:30" });
   const [admitLoading, setAdmitLoading] = useState(false);
   const [previewRegistrationId, setPreviewRegistrationId] = useState("");
@@ -355,11 +359,62 @@ const loadRegistrations = useCallback(async () => {
       ...previous,
       [name]: name === "mobileNumber" || name === "parentMobileNumber"
         ? value.replace(/\D/g, "")
+        : name === "name" || name === "parentName"
+          ? capitalizeNameWords(value)
         : value,
       ...(name === "class" && !["11", "12"].includes(value)
         ? { stream: "" }
         : {}),
     }));
+  };
+
+  const openRegistrationEditor = (registration) => {
+    if (!isSuperAdmin) return;
+    clearMessages();
+    setRegistrationError("");
+    setEditingRegistration(registration);
+    setEditRegistrationForm({
+      name: registration.name || registration.student?.name || "",
+      parentName: registration.parentName || "",
+      mobileNumber: registration.mobileNumber || registration.student?.mobileNumber || "",
+      parentMobileNumber: registration.parentMobileNumber || "",
+      schoolOrCoaching: registration.schoolOrCoaching || registration.student?.schoolOrCoaching || "",
+      medium: registration.medium || registration.student?.medium || "",
+    });
+  };
+
+  const closeRegistrationEditor = () => {
+    setEditingRegistration(null);
+    setEditRegistrationForm(null);
+  };
+
+  const handleEditRegistrationChange = (event) => {
+    const { name, value } = event.target;
+    setEditRegistrationForm((previous) => ({
+      ...previous,
+      [name]: name === "mobileNumber" || name === "parentMobileNumber"
+        ? value.replace(/\D/g, "")
+        : name === "name" || name === "parentName"
+          ? capitalizeNameWords(value)
+          : value,
+    }));
+  };
+
+  const saveRegistrationEdit = async (event) => {
+    event.preventDefault();
+    if (!isSuperAdmin || !editingRegistration || !editRegistrationForm) return;
+    try {
+      clearMessages();
+      setActionLoading("edit-registration");
+      const data = await registrationApi.adminUpdate(editingRegistration._id, editRegistrationForm);
+      setSuccess(data.message || "Registration details updated successfully.");
+      closeRegistrationEditor();
+      await loadRegistrations();
+    } catch (requestError) {
+      setRegistrationError(requestError.message || "Unable to update registration details.");
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const saveManualRegistration = async (event) => {
@@ -1530,6 +1585,7 @@ const renderRegistrations = () => (
               <th>Payment Status</th>
               <th>Amount</th>
               <th>Registered At</th>
+              {isSuperAdmin && <th>Actions</th>}
             </tr>
           </thead>
 
@@ -1553,16 +1609,16 @@ const renderRegistrations = () => (
 
                   <td>
                     <strong>
-                      {registration.student?.name ||
-                        registration.name ||
+                      {registration.name ||
+                        registration.student?.name ||
                         "Unknown"}
                     </strong>
                   </td>
 
 
                   <td>
-                    {registration.student?.mobileNumber ||
-                      registration.mobileNumber ||
+                    {registration.mobileNumber ||
+                      registration.student?.mobileNumber ||
                       "—"}
                   </td>
 
@@ -1575,8 +1631,8 @@ const renderRegistrations = () => (
 
 
                   <td>
-                    {registration.student?.schoolOrCoaching ||
-                      registration.schoolOrCoaching ||
+                    {registration.schoolOrCoaching ||
+                      registration.student?.schoolOrCoaching ||
                       "—"}
                   </td>
 
@@ -1626,6 +1682,18 @@ const renderRegistrations = () => (
                         ).toLocaleString()
                       : "—"}
                   </td>
+
+                  {isSuperAdmin && (
+                    <td>
+                      <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => openRegistrationEditor(registration)}
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  )}
 
                 </tr>
 
@@ -2912,6 +2980,44 @@ const renderQueries = () => (
     );
   };
 
+  const renderRegistrationEditModal = () => {
+    if (!editingRegistration || !editRegistrationForm) return null;
+
+    return (
+      <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-registration-title">
+        <div className="modal-card">
+          <div className="modal-header">
+            <div>
+              <p className="admin-eyebrow">SUPER ADMIN ONLY</p>
+              <h2 id="edit-registration-title">Edit Registration</h2>
+              <p>Registration No. {editingRegistration.registrationId}</p>
+            </div>
+            <button type="button" className="modal-close" onClick={closeRegistrationEditor} aria-label="Close edit registration form">×</button>
+          </div>
+          <form className="admin-form" onSubmit={saveRegistrationEdit}>
+            <div className="form-row">
+              <div className="form-group"><label>Student Name</label><input name="name" value={editRegistrationForm.name} onChange={handleEditRegistrationChange} required /></div>
+              <div className="form-group"><label>Student Mobile Number</label><input name="mobileNumber" inputMode="numeric" maxLength="10" value={editRegistrationForm.mobileNumber} onChange={handleEditRegistrationChange} required /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>Parent / Guardian Name</label><input name="parentName" value={editRegistrationForm.parentName} onChange={handleEditRegistrationChange} required /></div>
+              <div className="form-group"><label>Parent Mobile Number</label><input name="parentMobileNumber" inputMode="numeric" maxLength="10" value={editRegistrationForm.parentMobileNumber} onChange={handleEditRegistrationChange} required /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>School / Coaching Name</label><input name="schoolOrCoaching" value={editRegistrationForm.schoolOrCoaching} onChange={handleEditRegistrationChange} required /></div>
+              <div className="form-group"><label>Medium</label><select name="medium" value={editRegistrationForm.medium} onChange={handleEditRegistrationChange} required><option value="Hindi">Hindi</option><option value="English">English</option></select></div>
+            </div>
+            <p className="manual-registration-note">Registration number, class, competition, payment details, QR token and registration date cannot be changed here.</p>
+            <div className="modal-actions">
+              <button type="button" className="secondary-btn" onClick={closeRegistrationEditor}>Cancel</button>
+              <button type="submit" className="primary-btn" disabled={actionLoading === "edit-registration"}>{actionLoading === "edit-registration" ? "Saving…" : "Save Changes"}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
   /*
    * ==========================================
    * COMPETITION MODAL
@@ -3704,6 +3810,8 @@ const renderQueries = () => (
       {renderCompetitionModal()}
 
       {renderManualRegistrationModal()}
+
+      {renderRegistrationEditModal()}
 
       {renderResultModal()}
 

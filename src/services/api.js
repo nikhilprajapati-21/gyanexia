@@ -284,6 +284,13 @@ export const registrationApi = {
       body: JSON.stringify(registrationData),
     });
   },
+
+  adminUpdate: async (registrationId, registrationData) => {
+    return apiRequest(`/registrations/admin/${registrationId}`, {
+      method: "PATCH",
+      body: JSON.stringify(registrationData),
+    });
+  },
 };
 
 export const admitCardApi = {

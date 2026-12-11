@@ -130,6 +130,14 @@ const registrationSchema =
         default: null,
         index: true,
       },
+
+      editHistory: [
+        {
+          editedAt: { type: Date, default: Date.now },
+          editedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+          changes: { type: mongoose.Schema.Types.Mixed, required: true },
+        },
+      ],
     },
     {
       timestamps: true,

@@ -39,6 +39,28 @@ const toStudentRegistration = (registration) => ({
   competition: registration.competition,
 });
 
+const capitalizeName = (value) => String(value || "")
+  .trim()
+  .replace(/(^|[\s'-])([a-z])/g, (_match, prefix, letter) => `${prefix}${letter.toUpperCase()}`);
+
+const validateEditableRegistration = (values) => {
+  const name = capitalizeName(values.name);
+  const parentName = capitalizeName(values.parentName);
+  const mobileNumber = String(values.mobileNumber || "").trim();
+  const parentMobileNumber = String(values.parentMobileNumber || "").trim();
+  const schoolOrCoaching = String(values.schoolOrCoaching || "").trim();
+  const medium = String(values.medium || "").trim();
+
+  if (name.length < 2 || name.length > 80) return { error: "Student name must be between 2 and 80 characters." };
+  if (parentName.length < 2 || parentName.length > 80) return { error: "Parent or guardian name must be between 2 and 80 characters." };
+  if (!/^[6-9]\d{9}$/.test(mobileNumber)) return { error: "Enter a valid 10-digit student mobile number." };
+  if (!/^[6-9]\d{9}$/.test(parentMobileNumber)) return { error: "Enter a valid 10-digit parent mobile number." };
+  if (!schoolOrCoaching || schoolOrCoaching.length > 150) return { error: "School or coaching name is required and must not exceed 150 characters." };
+  if (!["Hindi", "English"].includes(medium)) return { error: "Medium must be Hindi or English." };
+
+  return { values: { name, parentName, mobileNumber, parentMobileNumber, schoolOrCoaching, medium } };
+};
+
 
 /*
  * ==========================================
@@ -895,12 +917,12 @@ export const createManualRegistration = async (request, response, next) => {
       paymentStatus,
     } = request.body;
 
-    const normalizedName = String(name || "").trim();
+    const normalizedName = capitalizeName(name);
     const normalizedMobile = String(mobileNumber || "").trim();
     const normalizedClass = String(studentClass || "").trim();
     const normalizedStream = String(stream || "").trim();
     const normalizedSchool = String(schoolOrCoaching || "").trim();
-    const normalizedParentName = String(parentName || "").trim();
+    const normalizedParentName = capitalizeName(parentName);
     const normalizedParentMobile = String(parentMobileNumber || "").trim();
     const validClasses = ["5", "6", "7", "8", "9", "10", "11", "12"];
 
@@ -1006,6 +1028,42 @@ export const createManualRegistration = async (request, response, next) => {
     if (error?.code === 11000) {
       return response.status(409).json({ message: "A duplicate student registration or registration ID was detected. Please try again." });
     }
+    return next(error);
+  }
+};
+
+export const updateRegistration = async (request, response, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(request.params.registrationId)) {
+      return response.status(400).json({ message: "Invalid registration." });
+    }
+
+    const registration = await Registration.findById(request.params.registrationId);
+    if (!registration) return response.status(404).json({ message: "Registration not found." });
+
+    const validated = validateEditableRegistration(request.body || {});
+    if (validated.error) return response.status(400).json({ message: validated.error });
+
+    const changes = Object.fromEntries(
+      Object.entries(validated.values)
+        .filter(([field, value]) => String(registration[field] ?? "") !== String(value))
+        .map(([field, value]) => [field, { from: registration[field], to: value }])
+    );
+
+    if (Object.keys(changes).length === 0) {
+      return response.status(200).json({ message: "No registration changes were required.", registration });
+    }
+
+    Object.assign(registration, validated.values);
+    registration.editHistory.push({ editedBy: request.user._id, changes });
+    await registration.save();
+
+    const populatedRegistration = await registration.populate([
+      { path: "student", select: "name mobileNumber class medium schoolOrCoaching role" },
+      { path: "competition", select: "name examDate mode" },
+    ]);
+    return response.status(200).json({ message: "Registration details updated successfully.", registration: populatedRegistration });
+  } catch (error) {
     return next(error);
   }
 };
