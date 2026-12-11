@@ -4,7 +4,7 @@ import founderImg from "./founder-image.jpeg";
 import ClassGraph from "./ClassGraph";
 import { API_BASE_URL } from "../services/api";
 
-const DEFAULT_ADMIT_CARD_RELEASE = "2026-12-11T06:30:00.000Z";
+const DEFAULT_ADMIT_CARD_RELEASE = "2026-12-11T09:30:00.000Z";
 
 const getCountdown = (milliseconds) => {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -174,11 +174,11 @@ const Home = () => {
                 {[1, 2, 3].map((item) => (
                   <span key={item}>
                     {announcementState === "released" && <>
-                      📢 Gyanexia Talent Hunt 2026 – Admit Cards Released!{" "}
+                      📢 Admit Cards Released!{" "}
                       <a href="/admit-card" className="marquee-link">Download Your Admit Card Now</a>
-                      {" | Exam Date: 13 December 2026"}
+                      {" | Gyanexia Talent Hunt 2026 | Exam Date: 13 December 2026."}
                     </>}
-                    {announcementState === "coming-soon" && <>📢 Gyanexia Talent Hunt 2026 – Admit Cards will be released on 11 December at 12:00 Noon IST</>}
+                    {announcementState === "coming-soon" && <>📢 Gyanexia Talent Hunt 2026 – Admit Cards will be released today at 3:00 PM. Exam Date: 13 December 2026.</>}
                     {announcementState === "disabled" && <>📢 Gyanexia Talent Hunt 2026 – Admit card downloads are temporarily unavailable. Please try again later.</>}
                     {announcementState === "checking" && <>📢 Gyanexia Talent Hunt 2026 – Checking admit card availability…</>}
                   </span>
@@ -194,7 +194,7 @@ const Home = () => {
           <div className="admit-card-announcement__copy">
             <p className="admit-card-announcement__eyebrow">GYANEXIA TALENT HUNT 2026</p>
             <h2>Admit Card Release</h2>
-            <p className="admit-card-announcement__date">11 December 2026, 12:00 Noon IST</p>
+            <p className="admit-card-announcement__date">11 December 2026, 3:00 PM IST</p>
             <p className="admit-card-announcement__exam">Exam Date: <strong>13 December 2026</strong></p>
           </div>
 

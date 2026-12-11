@@ -12,7 +12,7 @@ import Registration from "../models/Registration.js";
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 const asset = (name) => path.join(moduleDirectory, "..", "assets", name);
 const publicFailure = "Registration details could not be verified. Please check your registration number and mobile number.";
-const DEFAULT_RELEASE_AT = new Date("2026-12-11T06:30:00.000Z");
+const DEFAULT_RELEASE_AT = new Date("2026-12-11T09:30:00.000Z");
 
 // Public registrations created before the current form existed can contain
 // harmless formatting such as "+91" or spaces. Compare mobile numbers in a

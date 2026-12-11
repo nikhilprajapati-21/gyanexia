@@ -60,7 +60,7 @@ const AdminDashboard = () => {
   const [registrationError, setRegistrationError] = useState("");
   const [showManualRegistrationForm, setShowManualRegistrationForm] = useState(false);
   const [manualRegistrationForm, setManualRegistrationForm] = useState(emptyManualRegistration);
-  const [admitSettings, setAdmitSettings] = useState({ competitionId: "", enabled: true, releaseAt: "2026-12-11T06:30" });
+  const [admitSettings, setAdmitSettings] = useState({ competitionId: "", enabled: true, releaseAt: "2026-12-11T09:30" });
   const [admitLoading, setAdmitLoading] = useState(false);
   const [previewRegistrationId, setPreviewRegistrationId] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -1995,7 +1995,7 @@ const renderRegistrations = () => (
         <div className="form-group">
           <label htmlFor="admit-card-release">Release date and time (IST)</label>
           <input id="admit-card-release" type="datetime-local" required value={admitSettings.releaseAt} onChange={(event) => setAdmitSettings({ ...admitSettings, releaseAt: event.target.value })} />
-          <small>Default: 11 December 2026, 12:00 noon IST.</small>
+          <small>Default: 11 December 2026, 3:00 PM IST.</small>
         </div>
         <div className="form-group">
           <label htmlFor="admit-card-enabled">
