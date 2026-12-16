@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import "./Home.css";
 import founderImg from "./founder-image.jpeg";
 import ClassGraph from "./ClassGraph";
-import { API_BASE_URL } from "../services/api";
-
-const DEFAULT_ADMIT_CARD_RELEASE = "2026-12-11T09:30:00.000Z";
+// Configurable celebration start. This intentionally points to the beginning
+// of 20 December in IST until the ceremony time is announced.
+const RESULT_CELEBRATION_AT = "2026-12-19T18:30:00.000Z";
 
 const getCountdown = (milliseconds) => {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -23,13 +23,6 @@ const Home = () => {
   const [students, setStudents] = useState(0);
   const [events, setEvents] = useState(0);
   const [competitions, setCompetitions] = useState(0);
-  const [admitCardStatus, setAdmitCardStatus] = useState({
-    loading: true,
-    enabled: true,
-    releaseAt: DEFAULT_ADMIT_CARD_RELEASE,
-    serverOffset: 0,
-    unavailable: false,
-  });
   const [currentTime, setCurrentTime] = useState(Date.now());
 
   // Slider state
@@ -87,60 +80,12 @@ const Home = () => {
   }, [images.length]);
 
   useEffect(() => {
-    let active = true;
-
-    const loadAdmitCardAvailability = async () => {
-      try {
-        const requestedAt = Date.now();
-        const response = await fetch(`${API_BASE_URL}/admit-cards/availability`);
-        if (!response.ok) throw new Error("Availability request failed.");
-        const data = await response.json();
-        const receivedAt = Date.now();
-        if (!active) return;
-
-        const serverTime = Date.parse(data.serverTime);
-        setAdmitCardStatus({
-          loading: false,
-          enabled: Boolean(data.enabled),
-          releaseAt: data.releaseAt || DEFAULT_ADMIT_CARD_RELEASE,
-          serverOffset: Number.isFinite(serverTime) ? serverTime - ((requestedAt + receivedAt) / 2) : 0,
-          unavailable: false,
-        });
-      } catch {
-        if (active) {
-          setAdmitCardStatus((previous) => ({
-            ...previous,
-            loading: false,
-            unavailable: true,
-          }));
-        }
-      }
-    };
-
-    loadAdmitCardAvailability();
-    const refresh = setInterval(loadAdmitCardAvailability, 60_000);
-    return () => {
-      active = false;
-      clearInterval(refresh);
-    };
-  }, []);
-
-  useEffect(() => {
     const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const serverNow = currentTime + admitCardStatus.serverOffset;
-  const releaseTime = Date.parse(admitCardStatus.releaseAt);
-  const countdown = getCountdown(releaseTime - serverNow);
-  const downloadsOpen = admitCardStatus.enabled && !admitCardStatus.unavailable && serverNow >= releaseTime;
-  const announcementState = admitCardStatus.loading || admitCardStatus.unavailable
-    ? "checking"
-    : !admitCardStatus.enabled
-      ? "disabled"
-      : downloadsOpen
-        ? "released"
-        : "coming-soon";
+  const countdown = getCountdown(Date.parse(RESULT_CELEBRATION_AT) - currentTime);
+  const celebrationDay = currentTime >= Date.parse(RESULT_CELEBRATION_AT);
 
   return (
     <div className="home-container">
@@ -172,16 +117,7 @@ const Home = () => {
             <div className="marquee-container" aria-live="polite">
               <div className="marquee-content">
                 {[1, 2, 3].map((item) => (
-                  <span key={item}>
-                    {announcementState === "released" && <>
-                      📢 Admit Cards Released!{" "}
-                      <a href="/admit-card" className="marquee-link">Download Your Admit Card Now</a>
-                      {" | Gyanexia Talent Hunt 2026 | Exam Date: 13 December 2026."}
-                    </>}
-                    {announcementState === "coming-soon" && <>📢 Gyanexia Talent Hunt 2026 – Admit Cards will be released today at 3:00 PM. Exam Date: 13 December 2026.</>}
-                    {announcementState === "disabled" && <>📢 Gyanexia Talent Hunt 2026 – Admit card downloads are temporarily unavailable. Please try again later.</>}
-                    {announcementState === "checking" && <>📢 Gyanexia Talent Hunt 2026 – Checking admit card availability…</>}
-                  </span>
+                  <span key={item}>🎉 Gyanexia Talent Hunt 2026 Successfully Conducted! | Result Celebration on 20 December 2026 | Stay Tuned!</span>
                 ))}
               </div>
             </div>
@@ -189,40 +125,29 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="admit-card-announcement" aria-live="polite">
-        <div className="admit-card-announcement__inner">
-          <div className="admit-card-announcement__copy">
-            <p className="admit-card-announcement__eyebrow">GYANEXIA TALENT HUNT 2026</p>
-            <h2>Admit Card Release</h2>
-            <p className="admit-card-announcement__date">11 December 2026, 3:00 PM IST</p>
-            <p className="admit-card-announcement__exam">Exam Date: <strong>13 December 2026</strong></p>
+      <section className="result-celebration" aria-live="polite">
+        <span className="celebration-spark celebration-spark--one" aria-hidden="true">✦</span>
+        <span className="celebration-spark celebration-spark--two" aria-hidden="true">✦</span>
+        <div className="result-celebration__inner">
+          <div className="result-celebration__heading">
+            <p>GYANEXIA TALENT HUNT 2026</p>
+            <h2>🏆 Result Celebration</h2>
+            <h3>Sunday, 20 December 2026</h3>
+            <span>Celebrating Talent, Rewarding Excellence</span>
           </div>
-
-          <div className="admit-card-announcement__action">
-            {admitCardStatus.loading && <p className="admit-card-status">Checking admit card availability…</p>}
-            {!admitCardStatus.loading && admitCardStatus.unavailable && (
-              <p className="admit-card-status admit-card-status--pending">We are checking admit card availability. Please try again shortly.</p>
-            )}
-            {!admitCardStatus.loading && !admitCardStatus.unavailable && !admitCardStatus.enabled && (
-              <p className="admit-card-status admit-card-status--disabled">Admit card downloads are temporarily unavailable. Please try again later.</p>
-            )}
-            {!admitCardStatus.loading && !admitCardStatus.unavailable && admitCardStatus.enabled && !downloadsOpen && (
-              <>
-                <p className="admit-card-status">Admit Cards Coming Soon</p>
-                <div className="admit-card-countdown" aria-label="Time until admit card release">
-                  {Object.entries(countdown).map(([label, value]) => (
-                    <div className="admit-card-countdown__unit" key={label}>
-                      <strong>{String(value).padStart(2, "0")}</strong>
-                      <span>{label}</span>
-                    </div>
-                  ))}
+          {celebrationDay ? (
+            <p className="celebration-day-message">🎉 The Celebration Day Is Here! 🎉</p>
+          ) : (
+            <div className="celebration-countdown" aria-label="Time until result celebration">
+              {Object.entries(countdown).map(([label, value]) => (
+                <div className="celebration-countdown__unit" key={label}>
+                  <strong>{String(value).padStart(2, "0")}</strong>
+                  <span>{label}</span>
                 </div>
-              </>
-            )}
-            {downloadsOpen && (
-              <a className="admit-card-download-button" href="/admit-card">Download Admit Card <span aria-hidden="true">→</span></a>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+          <p className="celebration-stay-tuned">Stay Tuned!</p>
         </div>
       </section>
      

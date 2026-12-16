@@ -64,7 +64,7 @@ const AdminDashboard = () => {
   const [manualRegistrationForm, setManualRegistrationForm] = useState(emptyManualRegistration);
   const [editingRegistration, setEditingRegistration] = useState(null);
   const [editRegistrationForm, setEditRegistrationForm] = useState(null);
-  const [admitSettings, setAdmitSettings] = useState({ competitionId: "", enabled: true, releaseAt: "2026-12-11T09:30" });
+  const [admitSettings, setAdmitSettings] = useState({ competitionId: "", enabled: false, releaseAt: "2026-12-11T09:30" });
   const [admitLoading, setAdmitLoading] = useState(false);
   const [previewRegistrationId, setPreviewRegistrationId] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);

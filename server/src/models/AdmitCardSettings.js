@@ -3,7 +3,9 @@ import mongoose from "mongoose";
 const admitCardSettingsSchema = new mongoose.Schema(
   {
     competition: { type: mongoose.Schema.Types.ObjectId, ref: "Competition", required: true, unique: true, index: true },
-    enabled: { type: Boolean, default: true },
+    // Public downloads are opt-in. Administrative previews and QR verification
+    // remain available independently of this public release flag.
+    enabled: { type: Boolean, default: false },
     releaseAt: { type: Date, required: true },
     reportingStart: { type: String, default: "10:00 AM" },
     reportingEnd: { type: String, default: "10:30 AM" },
