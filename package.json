@@ -20,6 +20,7 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
+    "three": "^0.183.2",
     "web-vitals": "^2.1.4"
   },
   "scripts": {
