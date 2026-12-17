@@ -1,8 +1,7 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./Home.css";
 import founderImg from "./founder-image.jpeg";
 import ClassGraph from "./ClassGraph";
-const Hero3D = lazy(() => import("./Hero3D"));
 // Configurable celebration start. This intentionally points to the beginning
 // of 20 December in IST until the ceremony time is announced.
 const RESULT_CELEBRATION_AT = "2026-12-19T18:30:00.000Z";
@@ -114,17 +113,13 @@ const Home = () => {
               <span>💡 Test→</span>
               <span>🚀 Analyse</span>
             </div>
-          </div>
 
-          <Suspense fallback={<div className="hero-3d-loading" aria-hidden="true">GYANEXIA</div>}>
-            <Hero3D />
-          </Suspense>
-
-          <div className="marquee-container" aria-live="polite">
-            <div className="marquee-content">
-              {[1, 2, 3].map((item) => (
-                <span key={item}>🎉 Gyanexia Talent Hunt 2026 Successfully Conducted! | Result Celebration on 20 December 2026 | Stay Tuned!</span>
-              ))}
+            <div className="marquee-container" aria-live="polite">
+              <div className="marquee-content">
+                {[1, 2, 3].map((item) => (
+                  <span key={item}>🎉 Gyanexia Talent Hunt 2026 Successfully Conducted! | Result Celebration on 20 December 2026 | Stay Tuned!</span>
+                ))}
+              </div>
             </div>
           </div>
         </div>
